@@ -102,7 +102,15 @@ elseif(CONFIG_ESP_SDR_M5STACK OR CONFIG_ESP_SDR_LILYGO OR CONFIG_ESP_SDR_ATS_MIN
     list(APPEND sources "boards/standalone_display.c" "boards/board_battery.c")
     if(CONFIG_ESP_SDR_LILYGO OR CONFIG_ESP_SDR_ATS_MINI)
         if(CONFIG_ESP_SDR_LILYGO_T_PAGER)
-            list(APPEND sources "boards/t_pager_audio.c")
+            list(APPEND sources
+                "boards/t_pager_audio.c"
+                "boards/t_pager_lr1121.c"
+                "boards/t_pager_lr1121_hal.c"
+                "boards/lr11xx/lr11xx_radio.c"
+                "boards/lr11xx/lr11xx_system.c"
+                "boards/lr11xx/lr11xx_regmem.c"
+                "boards/lr11xx/lr11xx_radio_timings.c")
+            list(APPEND target_includes "boards/lr11xx")
         endif()
         if(CONFIG_ESP_SDR_WAVESHARE_AMOLED_206)
             list(APPEND sources "boards/standalone_device_waveshare_amoled_206.cpp")
