@@ -1,5 +1,6 @@
 """Exercise production LILYGO wiring, controls, scanlines and e-paper refreshes."""
 import json
+import os
 import unittest
 
 from host_test import COMPILER, ROOT, compile_run
@@ -17,6 +18,9 @@ BOARDS = [
     ('T_DECK_PRO', 240, 320, 33, 36, 34, 35, 0, 0, 13, 14),
     ('T_DECK_PRO_V11', 240, 320, 33, 36, 34, 35, 0, 0, 13, 14),
 ]
+
+if os.environ.get('ESP_SDR_TEST_PROFILE') == 'lilygo-t-pager':
+    BOARDS = [board for board in BOARDS if board[0] == 'T_PAGER']
 
 STUB = r'''
 #include <assert.h>
