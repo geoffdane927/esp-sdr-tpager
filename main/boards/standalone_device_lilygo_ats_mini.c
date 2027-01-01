@@ -4,6 +4,7 @@
 #include "standalone_device_m5stack_input.h"
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
 #include "t_pager_audio.h"
+#include "t_pager_lr1121.h"
 #endif
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
@@ -23,6 +24,9 @@
 static spi_device_handle_t display;
 #endif
 static i2c_master_dev_handle_t keyboard;
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+static i2c_master_dev_handle_t pager_expander;
+#endif
 #ifdef WATCH_PMU_ADDR
 static i2c_master_dev_handle_t watch_pmu, watch_touch, watch_rtc;
 static unsigned watch_touch_events;
@@ -404,13 +408,12 @@ static void input_init(void) {
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &touch_config, &tdisplay_touch));
 #endif
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-    i2c_master_dev_handle_t expander;
     const i2c_device_config_t io_config = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = 0x20, .scl_speed_hz = 400000,
     };
-    ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &io_config, &expander));
+    ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &io_config, &pager_expander));
     /* XL9555: keep unused radios, amplifier and SD off; release keyboard reset. */
-    reg_write(expander, 2, 0x80);
+    reg_write(pager_expander, 2, 0x80);
     reg_write(expander, 3, 0x01);
     reg_write(expander, 6, 0x40);
     reg_write(expander, 7, 0xee);
@@ -419,7 +422,7 @@ static void input_init(void) {
     vTaskDelay(pdMS_TO_TICKS(20));
     /* Bring up the ES8311 headphone/speaker output after the expander is ready.
        Audio init is non-fatal: SDR operation remains available if codec is absent. */
-    (void)t_pager_audio_init(bus, expander);
+    (void)t_pager_audio_init(bus, pager_expander);
 #endif
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER || CONFIG_ESP_SDR_LILYGO_T_DECK_PRO || CONFIG_ESP_SDR_LILYGO_T_DECK_PRO_V11
     const i2c_device_config_t keyboard_config = {
@@ -800,10 +803,28 @@ void standalone_device_lilygo_ats_mini_init(void) {
     vTaskDelay(pdMS_TO_TICKS(120));
 #endif
     const spi_bus_config_t bus = {
-        .mosi_io_num = LCD_MOSI, .miso_io_num = -1, .sclk_io_num = LCD_SCLK,
+        .mosi_io_num = LCD_MOSI,
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+        .miso_io_num = 33, /* LR1121 shares the display/SD SPI bus. */
+#else
+        .miso_io_num = -1,
+#endif
+        .sclk_io_num = LCD_SCLK,
         .quadwp_io_num = -1, .quadhd_io_num = -1, .max_transfer_sz = SCREEN_WIDTH * 2,
     };
     ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO));
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+    /* XL9555 P03 powers the built-in LR1121. Keep the amplifier's P01
+       control and the SD/NFC power controls unchanged. */
+    reg_write(pager_expander, 2, 0x8c);
+    vTaskDelay(pdMS_TO_TICKS(10));
+    if (t_pager_lr1121_init(SPI2_HOST) != ESP_OK) {
+        /* The main SDR remains usable if the optional radio fails to boot. */
+        printf("[LR1121] initialization failed; check module variant and power rail\\n");
+    } else {
+        printf("[LR1121] ready (Sub-GHz + 2.4 GHz RF paths)\\n");
+    }
+#endif
     const spi_device_interface_config_t device = {
 #if CONFIG_IDF_TARGET_ESP32
         .clock_speed_hz = 27000000,
