@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include "rx_tuning.h"
 #include "standalone_display.h"
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+#include "t_pager_lr1121.h"
+#endif
 
 typedef enum {
     M5_MENU_NONE, M5_MENU_STEP, M5_MENU_SPAN, M5_MENU_Y_POS, M5_MENU_WF_BRIGHT,
@@ -128,7 +131,7 @@ static inline unsigned m5stack_menu_adjust(m5stack_controls_t *s, unsigned mhz, 
         break;
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
     case M5_MENU_RF_AUDIO: s->rf_audio = !s->rf_audio; break;
-    case M5_MENU_RF_PRESET: s->rf_preset = (s->rf_preset + (direction < 0 ? 9 : 1)) % 10; break;
+    case M5_MENU_RF_PRESET: s->rf_preset = (s->rf_preset + (direction < 0 ? TPAGER_RF_PRESET_COUNT - 1 : 1)) % TPAGER_RF_PRESET_COUNT; break;
     case M5_MENU_WIFI_RX: s->wifi_rx = !s->wifi_rx; break;
     case M5_MENU_WIFI_MODE: s->wifi_mode = (s->wifi_mode + 3 + direction) % 3; break;
     case M5_MENU_WIFI_PRESET: {
