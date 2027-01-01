@@ -133,6 +133,14 @@ idf_component_register(SRCS "${receiver}" ${sources}
     PRIV_INCLUDE_DIRS "common" ${target_includes} "diagnostics"
     REQUIRES ${dependencies})
 
+# Semtech emits an intentional #warning for the newer sync-word API even when
+# callers use the legacy-compatible API. Scope its documented opt-out to this
+# vendor translation unit; do not disable warnings for the rest of the firmware.
+if(CONFIG_ESP_SDR_LILYGO_T_PAGER)
+    set_source_files_properties("boards/lr11xx/lr11xx_radio.c"
+        PROPERTIES COMPILE_DEFINITIONS "LR11XX_DISABLE_WARNINGS")
+endif()
+
 # Regenerate at build time (not only CMake configure time). The embedded record
 # is also the artifact exporter's source of revision and UTC build time.
 idf_build_get_property(version_python PYTHON)
