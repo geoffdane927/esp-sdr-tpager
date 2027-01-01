@@ -20,7 +20,6 @@ endif()
 set(receiver "${target_dir}/receiver.c")
 set(sources "common/burst_serial.c" "common/burst_gpio.c" "common/burst_version.c" "common/spectrum_stats.c" "common/rx_recalibration.c" "common/rx_calibration_state.c")
 set(dependencies esp_driver_gpio esp_hw_support esp_phy esp_wifi nvs_flash esp_timer esp_driver_uart esp-dsp)
-set(private_dependencies)
 option(RING_PROBE "Build bounded experimental ring diagnostics (never package)" OFF)
 if(IDF_TARGET STREQUAL "esp32c61" OR IDF_TARGET STREQUAL "esp32c6")
     list(APPEND sources "common/ring_capture.c")
@@ -104,7 +103,7 @@ elseif(CONFIG_ESP_SDR_M5STACK OR CONFIG_ESP_SDR_LILYGO OR CONFIG_ESP_SDR_ATS_MIN
     if(CONFIG_ESP_SDR_LILYGO OR CONFIG_ESP_SDR_ATS_MINI)
         if(CONFIG_ESP_SDR_LILYGO_T_PAGER)
             list(APPEND dependencies esp_rom)
-            list(APPEND private_dependencies fatfs sdmmc esp_driver_sdspi)
+            list(APPEND dependencies fatfs sdmmc esp_driver_sdspi)
             list(APPEND sources
                 "boards/t_pager_audio.c"
                 "boards/t_pager_wifi_fm.c"
@@ -135,7 +134,7 @@ endif()
 idf_component_register(SRCS "${receiver}" ${sources}
     LDFRAGMENTS ${fragments}
     PRIV_INCLUDE_DIRS "common" ${target_includes} "diagnostics"
-    REQUIRES ${dependencies} PRIV_REQUIRES ${private_dependencies})
+    REQUIRES ${dependencies})
 
 # Semtech emits an intentional #warning for the newer sync-word API even when
 # callers use the legacy-compatible API. Scope its documented opt-out to this

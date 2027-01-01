@@ -46,7 +46,7 @@ static sdmmc_card_t *s_card;
 static i2c_master_dev_handle_t s_expander;
 static SemaphoreHandle_t s_lock;
 static bool s_ready;
-static bool s_card_present;
+static bool s_card_present;\nstatic int s_spi_host;
 
 static uint32_t crc32_bytes(const uint8_t *data, size_t length) {
     uint32_t crc = 0xffffffffu;
@@ -79,30 +79,16 @@ static bool read_card_detect(void) {
     return (value & XL9555_SD_DETECT_BIT) == 0; /* P12 is active-low. */
 }
 
-int t_pager_storage_init(int host, void *expander) {
-    if (s_ready) return ESP_OK;
-    if (!expander) return ESP_ERR_INVALID_ARG;
-    s_expander = (i2c_master_dev_handle_t)expander;
-    s_card_present = read_card_detect();
-    /* P14 powers the card. Preserve every other expander output. */
-    uint8_t reg = XL9555_OUTPUT_PORT1, value = 0;
-    if (i2c_master_transmit_receive(s_expander, &reg, 1, &value, 1, 20) != ESP_OK)
-        return ESP_FAIL;
-    uint8_t write_data[2] = {XL9555_OUTPUT_PORT1, (uint8_t)(value | XL9555_SD_POWER_BIT)};
-    if (i2c_master_transmit(s_expander, write_data, sizeof(write_data), 20) != ESP_OK)
-        return ESP_FAIL;
-    vTaskDelay(pdMS_TO_TICKS(20));
-    s_card_present = read_card_detect();
-    if (!s_card_present) return ESP_ERR_NOT_FOUND;
-
+static esp_err_t mount_card_locked(void) {
+    if (!s_expander || !read_card_detect()) return ESP_ERR_NOT_FOUND;
     const esp_vfs_fat_sdmmc_mount_config_t mount_config = {
         .format_if_mount_failed = false, .max_files = 6,
         .allocation_unit_size = 16 * 1024,
     };
     sdmmc_host_t sd_host = SDSPI_HOST_DEFAULT();
-    sd_host.slot = (spi_host_device_t)host;
+    sd_host.slot = (spi_host_device_t)s_spi_host;
     sdspi_device_config_t slot_config = SDSPI_DEVICE_CONFIG_DEFAULT();
-    slot_config.host_id = (spi_host_device_t)host;
+    slot_config.host_id = (spi_host_device_t)s_spi_host;
     slot_config.gpio_cs = SD_CS_GPIO;
     slot_config.gpio_cd = GPIO_NUM_NC;
     slot_config.gpio_wp = GPIO_NUM_NC;
@@ -110,25 +96,62 @@ int t_pager_storage_init(int host, void *expander) {
                                             &mount_config, &s_card);
     if (err != ESP_OK) {
         s_card = NULL;
-        printf("[storage] SD mount failed: %s (check FAT32 card and shared SPI bus)\n",
+        s_ready = false;
+        printf("[storage] SD mount failed: %s (check FAT32 card and shared SPI bus)\\n",
                esp_err_to_name(err));
         return err;
     }
-    if (mkdir(STORAGE_MOUNT "/Radio", 0775) != 0 && errno != EEXIST) {
-        printf("[storage] cannot create Radio directory\n");
-        return ESP_FAIL;
-    }
+    if (mkdir(STORAGE_MOUNT "/Radio", 0775) != 0 && errno != EEXIST) return ESP_FAIL;
     if (mkdir(WEATHER_DIR, 0775) != 0 && errno != EEXIST) return ESP_FAIL;
-    if (mkdir(CAPTURE_DIR, 0775) != 0 && errno != EEXIST) {
-        printf("[storage] cannot create Captures directory\n");
-        return ESP_FAIL;
-    }
-    s_lock = xSemaphoreCreateMutex();
-    if (!s_lock) return ESP_ERR_NO_MEM;
+    if (mkdir(CAPTURE_DIR, 0775) != 0 && errno != EEXIST) return ESP_FAIL;
     s_ready = true;
     sdmmc_card_print_info(stdout, s_card);
-    printf("[storage] capture library ready at %s\n", CAPTURE_DIR);
+    printf("[storage] capture library ready at %s\\n", CAPTURE_DIR);
     return ESP_OK;
+}
+
+int t_pager_storage_init(int host, void *expander) {
+    if (!expander) return ESP_ERR_INVALID_ARG;
+    if (s_ready) return ESP_OK;
+    if (!s_lock) {
+        s_lock = xSemaphoreCreateMutex();
+        if (!s_lock) return ESP_ERR_NO_MEM;
+    }
+    s_expander = (i2c_master_dev_handle_t)expander;
+    s_spi_host = host;
+    uint8_t reg = XL9555_OUTPUT_PORT1, value = 0;
+    if (i2c_master_transmit_receive(s_expander, &reg, 1, &value, 1, 20) != ESP_OK)
+        return ESP_FAIL;
+    uint8_t write_data[2] = {XL9555_OUTPUT_PORT1, (uint8_t)(value | XL9555_SD_POWER_BIT)};
+    if (i2c_master_transmit(s_expander, write_data, sizeof(write_data), 20) != ESP_OK)
+        return ESP_FAIL;
+    vTaskDelay(pdMS_TO_TICKS(20));
+    if (!read_card_detect()) return ESP_ERR_NOT_FOUND;
+    if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(1000)) != pdTRUE) return ESP_ERR_TIMEOUT;
+    esp_err_t err = mount_card_locked();
+    xSemaphoreGive(s_lock);
+    return err;
+}
+
+void t_pager_storage_poll(void) {
+    if (!s_expander || !s_lock) return;
+    bool present = read_card_detect();
+    if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(100)) != pdTRUE) return;
+    if (!present && s_ready && s_card) {
+        /* Stop exposing the volume as soon as the socket reports removal. */
+        esp_err_t err = esp_vfs_fat_sdcard_unmount(STORAGE_MOUNT, s_card);
+        if (err == ESP_OK) {
+            s_card = NULL;
+            s_ready = false;
+            printf("[storage] SD card removed; volume unmounted\\n");
+        } else {
+            printf("[storage] SD unmount after removal failed: %s\\n", esp_err_to_name(err));
+            s_ready = false; /* Refuse further writes until a successful remount. */
+        }
+    } else if (present && !s_ready) {
+        (void)mount_card_locked();
+    }
+    xSemaphoreGive(s_lock);
 }
 
 bool t_pager_storage_ready(void) { return s_ready; }
@@ -226,10 +249,10 @@ int t_pager_storage_load_capture(const char *name, t_pager_capture_info_t *info,
                                        uint8_t *payload, size_t capacity) {
     if (!s_ready || !valid_name(name) || !info || (!payload && capacity))
         return ESP_ERR_INVALID_ARG;
-    char path[96];
+    if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(1000)) != pdTRUE) return ESP_ERR_TIMEOUT;\n    char path[96];
     snprintf(path, sizeof(path), "%s/%s", CAPTURE_DIR, name);
     FILE *file = fopen(path, "rb");
-    if (!file) return ESP_ERR_NOT_FOUND;
+    if (!file) { xSemaphoreGive(s_lock); return ESP_ERR_NOT_FOUND; }
     capture_header_t header;
     bool ok = fread(&header, sizeof(header), 1, file) == 1 &&
               memcmp(header.magic, "TPRC", 4) == 0 &&

@@ -667,7 +667,7 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
     if (s->filter > 63) s->filter = 63;
 #endif
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-    if (s->rf_preset_applied != s->rf_preset) {
+    static uint32_t next_storage_poll;\n    if ((int32_t)(now - next_storage_poll) >= 0) {\n        next_storage_poll = now + 1000;\n        t_pager_storage_poll();\n    }\n    if (s->rf_preset_applied != s->rf_preset) {
         uint32_t tuned_hz=0;
         if (t_pager_lr1121_apply_preset((t_pager_rf_preset_t)s->rf_preset,&tuned_hz)==ESP_OK) {
             s->rf_preset_applied=s->rf_preset;
@@ -701,7 +701,7 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
     } else if(s->rf_preset && (!s->rf_audio || s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT)) {
         static uint32_t next_rf_sample;
         if((int32_t)(now-next_rf_sample)>=0) {
-            next_rf_sample=now+500;
+            next_rf_sample=now+(s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT?5000:500);
             uint32_t hz=s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT?137100000UL:
                 s->rf_preset==TPAGER_RF_PRESET_WEATHER_ACTIVITY?162450000UL:
                 s->rf_preset==TPAGER_RF_PRESET_FRS_ACTIVITY?462562500UL:

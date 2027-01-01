@@ -14,7 +14,7 @@ typedef struct {
     uint16_t payload_length;
 } t_pager_capture_info_t;
 
-int t_pager_storage_init(int host, void *expander);
+int t_pager_storage_init(int host, void *expander);\nvoid t_pager_storage_poll(void);
 bool t_pager_storage_ready(void);
 bool t_pager_storage_card_present(void);
 int t_pager_storage_save_packet(uint32_t frequency_hz, int8_t rssi_dbm, int8_t snr_db,
