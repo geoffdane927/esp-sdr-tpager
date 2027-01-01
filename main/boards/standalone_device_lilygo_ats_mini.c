@@ -18,6 +18,7 @@
 #include "freertos/task.h"
 #include "freertos/semphr.h"
 #include <string.h>
+#include <stdio.h>
 
 #define PIN(n) (UINT64_C(1) << (n))
 #if !CONFIG_ESP_SDR_ATS_MINI
