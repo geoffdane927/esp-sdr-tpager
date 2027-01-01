@@ -43,7 +43,7 @@ static inline unsigned lilygo_key(m5stack_controls_t *s, unsigned mhz, char key,
 #endif
     switch (key) {
     case ' ': case 'm': case '\r': case '\n': m5stack_menu_move(s, false); break;
-    case 'q': case 27: s->menu = M5_MENU_NONE; break;
+    case 'b': case 'q': case 27: s->menu = M5_MENU_NONE; break;
     }
     return mhz;
 }
