@@ -5,6 +5,7 @@
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
 #include "t_pager_audio.h"
 #include "t_pager_lr1121.h"
+#include "t_pager_storage.h"
 #endif
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
@@ -691,6 +692,11 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
             printf(" | ");
             for(unsigned i=0;i<packet.length;i++) { unsigned char ch=packet.data[i]; putchar(ch>=32&&ch<127?ch:'.'); }
             printf("\n");
+            char saved_capture[TPAGER_CAPTURE_NAME_MAX];
+            esp_err_t save_err = t_pager_storage_save_packet(&packet, saved_capture, sizeof(saved_capture));
+            if (save_err == ESP_OK) printf("[storage] saved %s\\n", saved_capture);
+            else if (save_err != ESP_ERR_NOT_FOUND && save_err != ESP_ERR_INVALID_STATE)
+                printf("[storage] packet save failed: %s\\n", esp_err_to_name(save_err));
         }
     } else if(s->rf_preset && !s->rf_audio) {
         static uint32_t next_rf_sample;
@@ -852,7 +858,8 @@ void standalone_device_lilygo_ats_mini_init(void) {
         .miso_io_num = -1,
 #endif
         .sclk_io_num = LCD_SCLK,
-        .quadwp_io_num = -1, .quadhd_io_num = -1, .max_transfer_sz = SCREEN_WIDTH * 2,
+        .quadwp_io_num = -1, .quadhd_io_num = -1,
+        .max_transfer_sz = CONFIG_ESP_SDR_LILYGO_T_PAGER ? 4096 : SCREEN_WIDTH * 2,
     };
     ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO));
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
@@ -877,6 +884,11 @@ void standalone_device_lilygo_ats_mini_init(void) {
         .flags = SPI_DEVICE_NO_DUMMY,
     };
     ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &device, &display));
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+    esp_err_t storage_err = t_pager_storage_init(SPI2_HOST, pager_expander);
+    if (storage_err != ESP_OK)
+        printf("[storage] SD capture library unavailable: %s\\n", esp_err_to_name(storage_err));
+#endif
 #if LILYGO_EPAPER
     const gpio_config_t busy = {.pin_bit_mask = PIN(37), .mode = GPIO_MODE_INPUT};
     ESP_ERROR_CHECK(gpio_config(&busy));
