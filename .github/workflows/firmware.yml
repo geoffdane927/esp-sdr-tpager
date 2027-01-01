@@ -23,6 +23,8 @@ jobs:
           submodules: recursive
       - name: Check experimental radio audio decoder syntax
         run: python3 -m py_compile tools/radio_audio.py
+      - name: Run Wi-Fi AM/FM demodulator tests
+        run: python3 -m unittest discover -s tests -p 'test_wifi_fm.py'
       - name: Run LILYGO host regression tests
         # Keep this build gate scoped to the selected LILYGO target family;
         # unrelated M5Stack, ATS-mini and watch harnesses currently fail independently.
