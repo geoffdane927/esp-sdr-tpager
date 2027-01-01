@@ -341,7 +341,7 @@ class LilygoProfiles(unittest.TestCase):
     @unittest.skipUnless(COMPILER, 'Host C compiler unavailable')
     def test_board_io_rendering_and_receiver_handoff(self):
         sources = '\n'.join((ROOT/'main/boards'/f).read_text() for f in ['standalone_device_lilygo_ats_mini.c', 'standalone_display.c'])
-        headers = ['driver/gpio.h', 'driver/spi_master.h', 'driver/i2c_master.h',
+        headers = ['driver/gpio.h', 'driver/spi_master.h', 'driver/i2c_master.h', 'driver/rtc_io.h',
                    'esp_check.h', 'esp_heap_caps.h', 'esp_sleep.h', 'esp_timer.h', 'nvs.h',
                    'freertos/FreeRTOS.h', 'freertos/task.h', 'freertos/semphr.h']
         for h in headers:
