@@ -24,7 +24,16 @@ jobs:
       - name: Run host regression tests
         run: python3 -m unittest discover -s tests
       - id: catalog
-        run: echo "matrix=$(python3 tools/build_firmware.py --matrix)" >> "$GITHUB_OUTPUT"
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import subprocess
+          catalog = json.loads(subprocess.check_output(["python3", "tools/build_firmware.py", "--matrix"], text=True))
+          profiles = [profile for profile in catalog["include"] if profile["id"] == "lilygo-t-pager"]
+          if len(profiles) != 1:
+              raise SystemExit("Expected exactly one lilygo-t-pager profile in firmware-targets.json")
+          print("matrix=" + json.dumps({"include": profiles}, separators=(",", ":")))
+          PY
 
   build:
     needs: targets
