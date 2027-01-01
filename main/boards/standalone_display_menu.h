@@ -54,8 +54,8 @@ static void m5stack_menu_value(char *value, size_t size) {
     case M5_MENU_WIFI_MODE: snprintf(value,size,"%s",controls.wifi_mode==0?"WIDE FM":controls.wifi_mode==1?"NARROW FM":"AM"); break;
     case M5_MENU_WIFI_PRESET: { static const char *const p[]={"MANUAL 2.4G","107.5 FM EXT","AIRBAND AM EXT","SHORTWAVE AM EXT","METEOR LRPT EXT (N/A)","2.4G WFM"}; snprintf(value,size,"%s",p[controls.wifi_preset<6?controls.wifi_preset:0]); break; }
     case M5_MENU_RF_PRESET: {
-        static const char *const presets[]={"OFF","433 ACTIVITY","WEATHER 162.45","FRS 462.56","915 ACTIVITY","US915 LORA CH38","LORA PRIVATE","2.4G ENERGY","BLE ADVERTISING"};
-        snprintf(value,size,"%s",presets[controls.rf_preset<8?controls.rf_preset:0]); break;
+        static const char *const presets[]={"OFF","433 ACTIVITY","WEATHER 162.45","FRS 462.56","915 ACTIVITY","US915 LORA CH38","LORA PRIVATE","2.4G ENERGY","BLE ADVERTISING","METEOR 137.1 EXP"};
+        snprintf(value,size,"%s",presets[controls.rf_preset<10?controls.rf_preset:0]); break;
     }
 #endif
     default: value[0] = '\0'; break;

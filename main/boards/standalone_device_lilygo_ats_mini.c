@@ -702,7 +702,8 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
         static uint32_t next_rf_sample;
         if((int32_t)(now-next_rf_sample)>=0) {
             next_rf_sample=now+500;
-            uint32_t hz=s->rf_preset==TPAGER_RF_PRESET_WEATHER_ACTIVITY?162450000UL:
+            uint32_t hz=s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT?137100000UL:
+                s->rf_preset==TPAGER_RF_PRESET_WEATHER_ACTIVITY?162450000UL:
                 s->rf_preset==TPAGER_RF_PRESET_FRS_ACTIVITY?462562500UL:
                 s->rf_preset==TPAGER_RF_PRESET_433_ACTIVITY?433920000UL:
                 s->rf_preset==TPAGER_RF_PRESET_24G_ACTIVITY?2412000000UL:915000000UL;

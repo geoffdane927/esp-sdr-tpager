@@ -16,6 +16,7 @@ static uint32_t s_rx_freq;
 typedef enum { RADIO_MODE_IDLE, RADIO_MODE_RSSI, RADIO_MODE_LORA, RADIO_MODE_BLE } radio_mode_t;
 static radio_mode_t s_mode=RADIO_MODE_IDLE;
 static uint8_t s_ble_channel=37;
+static bool s_meteor_experiment;
 static int64_t s_ble_hop_deadline;
 static const void *ctx(void) { return t_pager_lr1121_context(); }
 
@@ -68,7 +69,29 @@ esp_err_t t_pager_lr1121_init(spi_host_device_t host) {
     if(configure_lora(7,125,false)!=ESP_OK) return ESP_FAIL;
     s_ready=true; return ESP_OK;
 }
+static esp_err_t meteor_probe_sample(t_pager_lr1121_scan_result_t *out) {
+    if (!s_ready || !out || !s_meteor_experiment) return ESP_ERR_INVALID_STATE;
+    memset(out, 0, sizeof(*out));
+    out->frequency_hz = 137100000UL;
+    /* Experimental only: 137.1 MHz is below the LR1121's specified
+       150 MHz lower receive limit. This asks the synthesizer/modem to try;
+       it does not provide IQ samples or decode Meteor LRPT. */
+    if (lr11xx_system_set_standby(ctx(), LR11XX_SYSTEM_STANDBY_CFG_RC) != LR11XX_STATUS_OK ||
+        lr11xx_radio_set_rf_freq(ctx(), 137100000UL) != LR11XX_STATUS_OK ||
+        configure_lora(7, 250, false) != ESP_OK ||
+        lr11xx_radio_set_rx(ctx(), 0) != LR11XX_STATUS_OK) return ESP_ERR_NOT_SUPPORTED;
+    s_mode = RADIO_MODE_RSSI;
+    esp_rom_delay_us(10000);
+    if (lr11xx_radio_get_rssi_inst(ctx(), &out->rssi_dbm) != LR11XX_STATUS_OK) {
+        (void)lr11xx_system_set_standby(ctx(), LR11XX_SYSTEM_STANDBY_CFG_RC);
+        return ESP_FAIL;
+    }
+    (void)lr11xx_system_set_standby(ctx(), LR11XX_SYSTEM_STANDBY_CFG_RC);
+    out->valid = true;
+    return ESP_OK;
+}
 esp_err_t t_pager_lr1121_scan_sample(uint32_t f,t_pager_lr1121_scan_result_t *out) {
+    if (s_meteor_experiment && f == 137100000UL) return meteor_probe_sample(out);
     if(!s_ready || !out || !valid_frequency(f)) return ESP_ERR_INVALID_ARG;
     memset(out,0,sizeof(*out)); out->frequency_hz=f;
     if(lr11xx_system_set_standby(ctx(),LR11XX_SYSTEM_STANDBY_CFG_RC)!=LR11XX_STATUS_OK ||
@@ -142,13 +165,15 @@ static esp_err_t start_ble_channel(uint8_t channel) {
     s_mode=RADIO_MODE_BLE; return ESP_OK;
 }
 esp_err_t t_pager_lr1121_apply_preset(t_pager_rf_preset_t preset,uint32_t *frequency_hz) {
-    static const uint32_t freq[TPAGER_RF_PRESET_COUNT]={0,433920000UL,162450000UL,462562500UL,915000000UL,909900000UL,915000000UL,2412000000UL,2402000000UL};
+    static const uint32_t freq[TPAGER_RF_PRESET_COUNT]={0,433920000UL,162450000UL,462562500UL,915000000UL,909900000UL,915000000UL,2412000000UL,2402000000UL,137100000UL};
     if(!s_ready || preset>=TPAGER_RF_PRESET_COUNT) return ESP_ERR_INVALID_ARG;
     t_pager_lr1121_stop();
+    s_meteor_experiment = false;
     if(preset==TPAGER_RF_PRESET_OFF) { if(frequency_hz)*frequency_hz=0; return ESP_OK; }
     uint32_t f=freq[preset];
     if(t_pager_lr1121_set_band(f>=1900000000UL?TPAGER_LR1121_2G4:TPAGER_LR1121_SUBGHZ)!=ESP_OK) return ESP_FAIL;
     if(frequency_hz)*frequency_hz=f;
+    if(preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT) { s_meteor_experiment=true; s_mode=RADIO_MODE_RSSI; return ESP_OK; }
     if(preset==TPAGER_RF_PRESET_LORAWAN_US915_CH38 || preset==TPAGER_RF_PRESET_LORA_PRIVATE_915) {
         bool pub=preset==TPAGER_RF_PRESET_LORAWAN_US915_CH38;
         if(lr11xx_system_set_standby(ctx(),LR11XX_SYSTEM_STANDBY_CFG_RC)!=LR11XX_STATUS_OK ||
