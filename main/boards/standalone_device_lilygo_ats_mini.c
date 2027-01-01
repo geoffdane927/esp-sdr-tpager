@@ -694,9 +694,9 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
             printf("\n");
             char saved_capture[TPAGER_CAPTURE_NAME_MAX];
             esp_err_t save_err = t_pager_storage_save_packet(packet.frequency_hz, packet.rssi_dbm, packet.snr_db, packet.data, packet.length, saved_capture, sizeof(saved_capture));
-            if (save_err == ESP_OK) printf("[storage] saved %s\\n", saved_capture);
+            if (save_err == ESP_OK) printf("[storage] saved %s\n", saved_capture);
             else if (save_err != ESP_ERR_INVALID_STATE)
-                printf("[storage] packet save failed (%d)\\n", save_err);
+                printf("[storage] packet save failed (%d)\n", save_err);
         }
     } else if(s->rf_preset && (!s->rf_audio || s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT)) {
         static uint32_t next_rf_sample;
@@ -894,7 +894,7 @@ void standalone_device_lilygo_ats_mini_init(void) {
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
     esp_err_t storage_err = t_pager_storage_init(SPI2_HOST, pager_expander);
     if (storage_err != ESP_OK)
-        printf("[storage] SD capture library unavailable (%d)\\n", storage_err);
+        printf("[storage] SD capture library unavailable (%d)\n", storage_err);
 #endif
 #if LILYGO_EPAPER
     const gpio_config_t busy = {.pin_bit_mask = PIN(37), .mode = GPIO_MODE_INPUT};
