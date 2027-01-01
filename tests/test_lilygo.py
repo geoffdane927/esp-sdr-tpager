@@ -91,6 +91,7 @@ static int t_pager_lr1121_init(int host){return ESP_OK;}
 static int t_pager_storage_init(int host, void *expander){(void)host;(void)expander;return 4;}
 static int t_pager_storage_save_packet(uint32_t frequency,int8_t rssi,int8_t snr,const uint8_t *payload,uint16_t length,char *name,size_t size){(void)frequency;(void)rssi;(void)snr;(void)payload;(void)length;(void)name;(void)size;return 2;}
 static int t_pager_storage_record_meteor_probe(int8_t rssi,bool valid){(void)rssi;(void)valid;return 4;}
+void t_pager_storage_poll(void){}
 
 typedef void *SemaphoreHandle_t;
 typedef void *TaskHandle_t;
