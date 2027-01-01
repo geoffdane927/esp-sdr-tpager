@@ -105,6 +105,7 @@ elseif(CONFIG_ESP_SDR_M5STACK OR CONFIG_ESP_SDR_LILYGO OR CONFIG_ESP_SDR_ATS_MIN
             list(APPEND dependencies esp_rom)
             list(APPEND sources
                 "boards/t_pager_audio.c"
+                "boards/t_pager_wifi_fm.c"
                 "boards/t_pager_lr1121.c"
                 "boards/t_pager_lr1121_hal.c"
                 "boards/lr11xx/lr11xx_radio.c"

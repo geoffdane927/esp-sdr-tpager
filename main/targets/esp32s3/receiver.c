@@ -1,5 +1,6 @@
 /* ESP32-S3 burst SDR over native USB Serial/JTAG and UART0. */
 #include <inttypes.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -29,6 +30,11 @@
 #include "rx_lo.h"
 #include "esp_rom_sys.h"
 #include "ring_capture.h"
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+#include "t_pager_audio.h"
+#include "t_pager_wifi_fm.h"
+extern void t_pager_audio_set_wifi_fm_active(bool active);
+#endif
 #if CONFIG_ESP_SDR_WAVESHARE_AMOLED_206
 #include "standalone_device_waveshare_amoled_206.h"
 #endif
@@ -703,6 +709,41 @@ void burst_serial_idle(bool leased) {
         frame_work_us = 0;
         average_start = 0;
     }
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+    {
+        static bool fm_was_enabled;
+        static int64_t next_fm_display;
+        bool fm_enabled = standalone_display_wifi_fm_enabled();
+        t_pager_audio_set_wifi_fm_active(fm_enabled);
+        if (fm_enabled) {
+            const uint32_t *fm_iq = NULL;
+            unsigned capture_us = 0;
+            local_capture = true;
+            bool captured = acquire_iq(IQ_WORDS, 6, &fm_iq, &capture_us);
+            local_capture = false;
+            (void)capture_us;
+            if (captured && t_pager_audio_ready()) {
+                int16_t mono[128], stereo[256];
+                size_t frames = t_pager_wifi_fm_demodulate(fm_iq, IQ_WORDS, 1, mono,
+                                                            sizeof(mono) / sizeof(mono[0]));
+                for (size_t i = 0; i < frames; ++i) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
+                if (frames) (void)t_pager_audio_write(stereo, frames, NULL, pdMS_TO_TICKS(10));
+            }
+            now = esp_timer_get_time();
+            if (now >= next_fm_display) {
+                standalone_display_set_gain_index(gain_code);
+                standalone_display_draw(frequency_mhz, NULL, standalone_display_fft_points(), false, false, cpu_percent);
+                next_fm_display = now + 100000;
+            }
+            fm_was_enabled = true;
+            return;
+        }
+        if (fm_was_enabled) {
+            fm_was_enabled = false;
+            t_pager_wifi_fm_reset();
+        }
+    }
+#endif
     unsigned rate = standalone_display_rate();
     unsigned fft_points = standalone_display_fft_points();
     unsigned average_target = standalone_display_average_count();

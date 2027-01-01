@@ -13,6 +13,7 @@
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 
 #define ES8311_ADDR 0x18
 #define AUDIO_RATE 48000
@@ -23,6 +24,8 @@ static bool ready;
 static volatile bool rf_sonification_enabled;
 static volatile uint32_t rf_sonification_frequency_hz = 915000000UL;
 static TaskHandle_t rf_sonification_worker;
+static SemaphoreHandle_t audio_lock;
+static volatile bool wifi_fm_active;
 
 static esp_err_t codec_write(uint8_t reg, uint8_t value)
 {
@@ -63,6 +66,8 @@ bool t_pager_audio_init(i2c_master_bus_handle_t bus,
                         i2c_master_dev_handle_t expander)
 {
     if (ready) return true;
+    audio_lock = xSemaphoreCreateMutex();
+    if (!audio_lock) return false;
     const i2c_device_config_t codec_cfg = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
         .device_address = ES8311_ADDR,
@@ -135,9 +140,11 @@ bool t_pager_audio_write(const int16_t *stereo, size_t frames,
     uint32_t timeout_ms = timeout == portMAX_DELAY
         ? UINT32_MAX
         : (uint32_t)(((uint64_t)timeout * portTICK_PERIOD_MS));
+    if (xSemaphoreTake(audio_lock, timeout) != pdTRUE) return false;
     esp_err_t err = i2s_channel_write(audio_tx, stereo,
                                       frames * 2u * sizeof(int16_t),
                                       &bytes_written, timeout_ms);
+    xSemaphoreGive(audio_lock);
     if (frames_written) *frames_written = bytes_written / (2u * sizeof(int16_t));
     return err == ESP_OK;
 }
@@ -156,14 +163,19 @@ static void rf_sonification_task(void *unused)
     float phase = 0.0f;
     int8_t held_rssi = -120;
 
+    bool was_enabled = false;
     for (;;) {
         if (!rf_sonification_enabled || !ready || !t_pager_lr1121_ready()) {
-            memset(stereo, 0, sizeof(stereo));
-            size_t written = 0;
-            (void)t_pager_audio_write(stereo, 256, &written, pdMS_TO_TICKS(20));
-            vTaskDelay(pdMS_TO_TICKS(10));
+            if (was_enabled && ready) {
+                memset(stereo, 0, sizeof(stereo));
+                size_t written = 0;
+                (void)t_pager_audio_write(stereo, 256, &written, pdMS_TO_TICKS(20));
+            }
+            was_enabled = false;
+            vTaskDelay(pdMS_TO_TICKS(20));
             continue;
         }
+        was_enabled = true;
 
         t_pager_lr1121_scan_result_t sample;
         uint32_t frequency = rf_sonification_frequency_hz;
@@ -189,6 +201,12 @@ static void rf_sonification_task(void *unused)
     }
 }
 
+void t_pager_audio_set_wifi_fm_active(bool active)
+{
+    wifi_fm_active = active;
+    if (active) rf_sonification_enabled = false;
+}
+
 void t_pager_audio_set_rf_sonification(bool enabled, uint32_t frequency_hz)
 {
     if ((frequency_hz >= TPAGER_LR1121_FREQ_MIN_SUBGHZ_HZ &&
@@ -196,8 +214,8 @@ void t_pager_audio_set_rf_sonification(bool enabled, uint32_t frequency_hz)
         (frequency_hz >= TPAGER_LR1121_FREQ_MIN_HF_HZ &&
          frequency_hz <= TPAGER_LR1121_FREQ_MAX_HF_HZ))
         rf_sonification_frequency_hz = frequency_hz;
-    rf_sonification_enabled = enabled;
-    if (enabled && ready && !rf_sonification_worker) {
+    rf_sonification_enabled = enabled && !wifi_fm_active;
+    if (rf_sonification_enabled && ready && !rf_sonification_worker) {
         if (xTaskCreate(rf_sonification_task, "rf_sonify", 4096, NULL, 4,
                         &rf_sonification_worker) != pdPASS)
             rf_sonification_worker = NULL;

@@ -19,3 +19,6 @@ void standalone_display_set_density_context(unsigned gain, int filter, unsigned 
 /* `bins` are compact power codes; the renderer stores display levels as dBFS. */
 void standalone_display_draw(unsigned mhz, const uint8_t *bins, unsigned fft_points, bool pc_control,
                         bool valid, unsigned cpu_percent);
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+bool standalone_display_wifi_fm_enabled(void);
+#endif

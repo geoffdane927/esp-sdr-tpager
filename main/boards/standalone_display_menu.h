@@ -7,7 +7,7 @@ static const char *const m5stack_menu_names[] = {
     "", "FREQ STEP", "FREQ SPAN", "Y POS", "WF BRIGHT", "WF CONTRAST", "WF SPEED",
     "FFT NUM", "FFT AVERAGE", "SPEC MODE", "AGC TYPE", "RF GAIN", "FILTER", "ABOUT", "RESET", "POWER OFF",
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-    "RF AUDIO", "RF PRESET",
+    "WIFI FM", "RF PRESET",
 #endif
 };
 
