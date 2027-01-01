@@ -181,7 +181,11 @@ def export(build, output, board, label, version, allow_larger_flash=False, launc
     (output / 'flash_args').write_text('\n'.join(flash_args) + '\n')
     stub = '' if args['extra_esptool_args'].get('stub', True) else ' --no-stub'
     (output / 'flash_command.txt').write_text(
+        '# FULL-FLASH INSTALL: writes bootloader, partition table and app; this replaces M5Launcher.\\n'
+        '# To keep M5Launcher, install launcher/esp-sdr-' + board + '.bin from inside M5Launcher instead.\\n'
         f'python -m esptool --chip {target}{stub} --port PORT write-flash @flash_args\n')
+    if launcher_app:
+        export_launcher_app(build, output, board, args)
     return output / 'manifest.json'
 
 
