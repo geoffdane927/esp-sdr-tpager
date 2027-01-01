@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 
 
 def firmware_build_date(data):
@@ -51,25 +52,23 @@ def export_launcher_app(build, output, board, args):
     Deliberately excludes the bootloader and partition table: flashing either
     of those would replace the installed Launcher and its partition layout.
     """
-    table = build / 'partition_table' / 'partition-table.csv'
+    table = build / 'partition_table' / 'partition-table.bin'
     if not table.is_file():
-        raise ValueError(f'Generated partition table CSV not found: {table}')
+        raise ValueError(f'Generated partition table binary not found: {table}')
 
+    # ESP-IDF partition entries are 32 bytes: magic, type/subtype,
+    # little-endian offset/size, label and flags. App/factory is type 0/subtype 0.
+    raw_table = table.read_bytes()
     app_partitions = []
-    with table.open(newline='') as stream:
-        for row in csv.reader(stream):
-            if len(row) < 5 or row[0].strip().startswith('#'):
-                continue
-            name, kind, subtype, offset_text, size_text = (cell.strip() for cell in row[:5])
-            if kind == 'app' and subtype == 'factory':
-                offset = int(offset_text, 0)
-                size_match = re.fullmatch(r'(0x[0-9a-fA-F]+|[0-9]+)([KkMm]?)', size_text)
-                if not size_match:
-                    raise ValueError(f'Invalid factory app partition size: {size_text}')
-                size = int(size_match.group(1), 0)
-                suffix = size_match.group(2).upper()
-                size *= 1024 if suffix == 'K' else 1024 * 1024 if suffix == 'M' else 1
-                app_partitions.append((name, offset, size))
+    for position in range(0, len(raw_table) - 31, 32):
+        entry = raw_table[position:position + 32]
+        if entry[:2] != b'\\x50\\xaa':
+            continue
+        partition_type, subtype = entry[2], entry[3]
+        offset, size = struct.unpack_from('<II', entry, 4)
+        name = entry[12:28].split(b'\\0', 1)[0].decode('ascii', errors='strict')
+        if partition_type == 0x00 and subtype == 0x00:
+            app_partitions.append((name, offset, size))
 
     if len(app_partitions) != 1:
         raise ValueError(f'Expected exactly one factory app partition, found {len(app_partitions)}')
