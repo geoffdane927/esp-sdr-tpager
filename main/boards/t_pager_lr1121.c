@@ -98,7 +98,6 @@ esp_err_t t_pager_lr1121_receive_poll(t_pager_lr1121_packet_t *p) {
     lr11xx_radio_rx_buffer_status_t bs;
     lr11xx_radio_pkt_status_lora_t ps;
     if(lr11xx_radio_get_rx_buffer_status(ctx(),&bs)!=LR11XX_STATUS_OK ||
-       bs.pld_len_in_bytes>TPAGER_LR1121_MAX_PACKET ||
        lr11xx_regmem_read_buffer8(ctx(),p->data,bs.buffer_start_pointer,bs.pld_len_in_bytes)!=LR11XX_STATUS_OK ||
        lr11xx_radio_get_lora_pkt_status(ctx(),&ps)!=LR11XX_STATUS_OK) {
       (void)lr11xx_radio_set_rx_with_timeout_in_rtc_step(ctx(),0xFFFFFF); return ESP_FAIL;
