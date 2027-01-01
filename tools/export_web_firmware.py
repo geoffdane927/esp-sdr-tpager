@@ -62,11 +62,11 @@ def export_launcher_app(build, output, board, args):
     app_partitions = []
     for position in range(0, len(raw_table) - 31, 32):
         entry = raw_table[position:position + 32]
-        if entry[:2] != b'\\x50\\xaa':
+        if entry[:2] != b'\x50\xaa':
             continue
         partition_type, subtype = entry[2], entry[3]
         offset, size = struct.unpack_from('<II', entry, 4)
-        name = entry[12:28].split(b'\\0', 1)[0].decode('ascii', errors='strict')
+        name = entry[12:28].split(b'\0', 1)[0].decode('ascii', errors='strict')
         if partition_type == 0x00 and subtype == 0x00:
             app_partitions.append((name, offset, size))
 
