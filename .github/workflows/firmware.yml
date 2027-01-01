@@ -108,7 +108,7 @@ jobs:
           path: downloaded-firmware
           merge-multiple: false
       - name: Collect firmware and combined manifest
-        run: python3 tools/collect_firmware.py --input downloaded-firmware --output firmware --catalog firmware-targets.json
+        run: python3 tools/collect_firmware.py --input downloaded-firmware --output firmware
       - name: Upload complete firmware set
         uses: actions/upload-artifact@v4
         with:
