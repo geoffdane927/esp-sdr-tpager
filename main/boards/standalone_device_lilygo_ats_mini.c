@@ -678,8 +678,7 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
             s->rf_preset_applied=s->rf_preset;
             if(tuned_hz) mhz=(unsigned)(tuned_hz/1000000UL);
             if(s->rf_preset==TPAGER_RF_PRESET_OFF) s->rf_audio=false;
-        } else printf("[LR1121] preset %u failed to start
-",s->rf_preset);
+        } else printf("[LR1121] preset %u failed to start\n",s->rf_preset);
     }
     bool packet_mode=(s->rf_preset==TPAGER_RF_PRESET_LORAWAN_US915_CH38 ||
                       s->rf_preset==TPAGER_RF_PRESET_LORA_PRIVATE_915 ||
@@ -697,15 +696,12 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
             for(unsigned i=0;i<packet.length;i++) printf(" %02X",packet.data[i]);
             printf(" | ");
             for(unsigned i=0;i<packet.length;i++) { unsigned char ch=packet.data[i]; putchar(ch>=32&&ch<127?ch:'.'); }
-            printf("
-");
+            printf("\n");
             char saved_capture[TPAGER_CAPTURE_NAME_MAX];
             esp_err_t save_err = t_pager_storage_save_packet(packet.frequency_hz, packet.rssi_dbm, packet.snr_db, packet.data, packet.length, saved_capture, sizeof(saved_capture));
-            if (save_err == ESP_OK) printf("[storage] saved %s
-", saved_capture);
+            if (save_err == ESP_OK) printf("[storage] saved %s\n", saved_capture);
             else if (save_err != ESP_ERR_INVALID_STATE)
-                printf("[storage] packet save failed (%d)
-", save_err);
+                printf("[storage] packet save failed (%d)\n", save_err);
         }
     } else if(s->rf_preset && (!s->rf_audio || s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT)) {
         static uint32_t next_rf_sample;
@@ -719,12 +715,10 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
             t_pager_lr1121_scan_result_t sample;
             esp_err_t sample_err=t_pager_lr1121_scan_sample(hz,&sample);
             if(sample_err==ESP_OK && sample.valid)
-                printf("[LR1121] %.3f MHz RSSI %d dBm%s
-",hz/1000000.0,sample.rssi_dbm,
+                printf("[LR1121] %.3f MHz RSSI %d dBm%s\n",hz/1000000.0,sample.rssi_dbm,
                     s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT?" (OUT-OF-SPEC PROBE; NOT IQ)":"");
             else if (s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT)
-                printf("[LR1121] Meteor 137.1 MHz probe failed/out of range; no image data
-");
+                printf("[LR1121] Meteor 137.1 MHz probe failed/out of range; no image data\n");
             if (s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT)
                 (void)t_pager_storage_record_meteor_probe(sample.rssi_dbm, sample_err==ESP_OK && sample.valid);
         }
@@ -887,11 +881,9 @@ void standalone_device_lilygo_ats_mini_init(void) {
     vTaskDelay(pdMS_TO_TICKS(10));
     if (t_pager_lr1121_init(SPI2_HOST) != ESP_OK) {
         /* The main SDR remains usable if the optional radio fails to boot. */
-        printf("[LR1121] initialization failed; check module variant and power rail
-");
+        printf("[LR1121] initialization failed; check module variant and power rail\n");
     } else {
-        printf("[LR1121] ready (Sub-GHz + 2.4 GHz RF paths)
-");
+        printf("[LR1121] ready (Sub-GHz + 2.4 GHz RF paths)\n");
     }
 #endif
     const spi_device_interface_config_t device = {
@@ -907,8 +899,7 @@ void standalone_device_lilygo_ats_mini_init(void) {
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
     esp_err_t storage_err = t_pager_storage_init(SPI2_HOST, pager_expander);
     if (storage_err != ESP_OK)
-        printf("[storage] SD capture library unavailable (%d)
-", storage_err);
+        printf("[storage] SD capture library unavailable (%d)\n", storage_err);
 #endif
 #if LILYGO_EPAPER
     const gpio_config_t busy = {.pin_bit_mask = PIN(37), .mode = GPIO_MODE_INPUT};
