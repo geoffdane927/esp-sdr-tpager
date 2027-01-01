@@ -695,8 +695,8 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
             char saved_capture[TPAGER_CAPTURE_NAME_MAX];
             esp_err_t save_err = t_pager_storage_save_packet(packet.frequency_hz, packet.rssi_dbm, packet.snr_db, packet.data, packet.length, saved_capture, sizeof(saved_capture));
             if (save_err == ESP_OK) printf("[storage] saved %s\\n", saved_capture);
-            else if (save_err != ESP_ERR_NOT_FOUND && save_err != ESP_ERR_INVALID_STATE)
-                printf("[storage] packet save failed: %s\\n", esp_err_to_name(save_err));
+            else if (save_err != ESP_ERR_INVALID_STATE)
+                printf("[storage] packet save failed (%d)\\n", save_err);
         }
     } else if(s->rf_preset && (!s->rf_audio || s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT)) {
         static uint32_t next_rf_sample;
