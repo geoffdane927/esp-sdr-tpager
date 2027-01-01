@@ -55,7 +55,7 @@ def main():
                     '-DS3_RF_PROBE=OFF', '-DC5_TUNE_PROBE=OFF', '-DS2_RF_PROBE=OFF']
     command.append('build')
     subprocess.run(command, env=env, check=True)
-    export(build, output, profile['id'], profile['label'], args.version, profile['allow_larger_flash'])
+    export(build, output, profile['id'], profile['label'], args.version, profile['allow_larger_flash'],\n           launcher_app=profile.get('launcher_app', False))
     provenance = {'profile': profile['id'], 'version': args.version, 'idf_commit': revision}
     (output / 'build-info.json').write_text(json.dumps(provenance, indent=2) + '\n')
     print(output)
