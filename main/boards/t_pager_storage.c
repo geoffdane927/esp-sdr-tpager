@@ -46,7 +46,8 @@ static sdmmc_card_t *s_card;
 static i2c_master_dev_handle_t s_expander;
 static SemaphoreHandle_t s_lock;
 static bool s_ready;
-static bool s_card_present;\nstatic int s_spi_host;
+static bool s_card_present;
+static int s_spi_host;
 
 static uint32_t crc32_bytes(const uint8_t *data, size_t length) {
     uint32_t crc = 0xffffffffu;
