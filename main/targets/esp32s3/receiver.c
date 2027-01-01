@@ -724,7 +724,7 @@ void burst_serial_idle(bool leased) {
             (void)capture_us;
             if (captured && t_pager_audio_ready()) {
                 int16_t mono[128], stereo[256];
-                size_t frames = t_pager_wifi_fm_demodulate(fm_iq, IQ_WORDS, 1, mono,
+                size_t frames = t_pager_wifi_fm_demodulate(fm_iq, IQ_WORDS, standalone_display_wifi_fm_mode(), mono,
                                                             sizeof(mono) / sizeof(mono[0]));
                 for (size_t i = 0; i < frames; ++i) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
                 if (frames) (void)t_pager_audio_write(stereo, frames, NULL, pdMS_TO_TICKS(10));

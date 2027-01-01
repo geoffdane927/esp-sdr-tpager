@@ -476,7 +476,8 @@ void standalone_display_set_gain_index(unsigned gain_index) {
 }
 
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-bool standalone_display_wifi_fm_enabled(void) { return controls.rf_audio; }
+bool standalone_display_wifi_fm_enabled(void) { return controls.wifi_rx; }
+unsigned standalone_display_wifi_fm_mode(void) { return controls.wifi_mode; }
 #endif
 
 static uint16_t waterfall_color(int delta_db) {
@@ -817,7 +818,7 @@ void standalone_display_draw(unsigned mhz, const uint8_t *bins, unsigned fft_poi
 #endif
     const char *status = pc_control ? "PC" :
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-                         controls.rf_audio ? "WIFI FM" :
+                         controls.wifi_rx ? (controls.wifi_mode == 0 ? "WIFI WFM" : controls.wifi_mode == 1 ? "WIFI NFM" : "WIFI AM") :
 #endif
                          controls.density_failed ? "RAM" : valid ? (density ? "DENS" : "LIVE") : "WAIT";
 #if CONFIG_ESP_SDR_M5STACK || CONFIG_ESP_SDR_LILYGO || CONFIG_ESP_SDR_ATS_MINI

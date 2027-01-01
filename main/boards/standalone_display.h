@@ -21,4 +21,5 @@ void standalone_display_draw(unsigned mhz, const uint8_t *bins, unsigned fft_poi
                         bool valid, unsigned cpu_percent);
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
 bool standalone_display_wifi_fm_enabled(void);
+unsigned standalone_display_wifi_fm_mode(void);
 #endif

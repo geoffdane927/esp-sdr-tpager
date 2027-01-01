@@ -10,8 +10,8 @@ typedef enum {
     M5_MENU_SPECTRUM, M5_MENU_AGC, M5_MENU_GAIN, M5_MENU_FILTER, M5_MENU_ABOUT, M5_MENU_RESET,
     M5_MENU_POWER_OFF,
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-    M5_MENU_RF_AUDIO, M5_MENU_RF_PRESET,
-    M5_MENU_LAST = M5_MENU_RF_PRESET,
+    M5_MENU_RF_AUDIO, M5_MENU_RF_PRESET, M5_MENU_WIFI_RX, M5_MENU_WIFI_MODE, M5_MENU_WIFI_PRESET,
+    M5_MENU_LAST = M5_MENU_WIFI_PRESET,
 #else
     M5_MENU_LAST = M5_MENU_POWER_OFF,
 #endif
@@ -29,6 +29,10 @@ typedef struct {
     bool suppress_release[3];
     bool b_long, reset_done, density_mode, density_failed;
     bool keyboard_space_pending, keyboard_space_down, keyboard_space_used, rf_audio;
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+    bool wifi_rx;
+    unsigned wifi_mode, wifi_preset;
+#endif
 } m5stack_controls_t;
 
 static const unsigned m5stack_steps[] = {1, 5, 10, 20, 100};
@@ -51,6 +55,9 @@ static inline void m5stack_controls_defaults(m5stack_controls_t *s) {
     s->filter = -1; /* Follow the selected span. */
     s->about = 0;
     s->rf_audio = false;
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+    s->wifi_rx = false; s->wifi_mode = 0; s->wifi_preset = 0;
+#endif
     s->rf_preset = 0;
     s->rf_preset_applied = UINT32_MAX;
     s->density_mode = s->density_failed = false;
@@ -122,6 +129,13 @@ static inline unsigned m5stack_menu_adjust(m5stack_controls_t *s, unsigned mhz, 
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
     case M5_MENU_RF_AUDIO: s->rf_audio = !s->rf_audio; break;
     case M5_MENU_RF_PRESET: s->rf_preset = (s->rf_preset + (direction < 0 ? 8 : 1)) % 9; break;
+    case M5_MENU_WIFI_RX: s->wifi_rx = !s->wifi_rx; break;
+    case M5_MENU_WIFI_MODE: s->wifi_mode = (s->wifi_mode + 3 + direction) % 3; break;
+    case M5_MENU_WIFI_PRESET: {
+        static const unsigned modes[] = {0,0,1,2,2,0};
+        s->wifi_preset = (s->wifi_preset + 6 + direction) % 6;
+        s->wifi_mode = modes[s->wifi_preset]; s->wifi_rx = s->wifi_preset != 0; break;
+    }
 #endif
     }
     return mhz;
