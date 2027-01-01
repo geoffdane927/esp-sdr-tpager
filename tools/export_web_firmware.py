@@ -62,7 +62,7 @@ def export_launcher_app(build, output, board, args):
     app_partitions = []
     for position in range(0, len(raw_table) - 31, 32):
         entry = raw_table[position:position + 32]
-        if entry[:2] != b'\x50\xaa':
+        if entry[:2] != b'\xaa\x50':
             continue
         partition_type, subtype = entry[2], entry[3]
         offset, size = struct.unpack_from('<II', entry, 4)
