@@ -52,9 +52,9 @@ static void m5stack_menu_value(char *value, size_t size) {
     case M5_MENU_RF_AUDIO: snprintf(value, size, "%s", controls.rf_audio ? "ON" : "OFF"); break;
     case M5_MENU_WIFI_RX: snprintf(value,size,"%s",controls.wifi_rx?"ON":"OFF"); break;
     case M5_MENU_WIFI_MODE: snprintf(value,size,"%s",controls.wifi_mode==0?"WIDE FM":controls.wifi_mode==1?"NARROW FM":"AM"); break;
-    case M5_MENU_WIFI_PRESET: { static const char *const p[]={"Manual 2.4 GHz","FM Radio (external)","Airband (external)","Shortwave (external)","Satellite Imagery (probe only)","2.4 GHz Wide FM"}; snprintf(value,size,"%s",p[controls.wifi_preset<6?controls.wifi_preset:0]); break; }
+    case M5_MENU_WIFI_PRESET: { static const char *const p[]={"2.4 GHz Wide FM","2.4 GHz Narrow FM","2.4 GHz AM","Wi-Fi Band Wide FM","Wi-Fi Band Narrow FM","Wi-Fi Band AM"}; snprintf(value,size,"%s",p[controls.wifi_preset<6?controls.wifi_preset:0]); break; }
     case M5_MENU_RF_PRESET: {
-        static const char *const presets[]={"Radio Off","433 MHz Devices","Weather Radio","FRS Radio","915 MHz Devices","LoRaWAN Receive","Private LoRa Receive","2.4 GHz Activity","Bluetooth Devices","Satellite Imagery (probe only)"};
+        static const char *const presets[]={"Radio Off","433 MHz Activity","162 MHz Weather Signal","462 MHz FRS Activity","915 MHz Activity","LoRaWAN Packet Receive","Private LoRa Packet Receive","2.4 GHz Activity","Bluetooth Advertising"};
         snprintf(value,size,"%s",presets[controls.rf_preset<10?controls.rf_preset:0]); break;
     }
 #endif

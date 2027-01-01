@@ -131,11 +131,11 @@ static inline unsigned m5stack_menu_adjust(m5stack_controls_t *s, unsigned mhz, 
         break;
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
     case M5_MENU_RF_AUDIO: s->rf_audio = !s->rf_audio; break;
-    case M5_MENU_RF_PRESET: s->rf_preset = (s->rf_preset + (direction < 0 ? TPAGER_RF_PRESET_COUNT - 1 : 1)) % TPAGER_RF_PRESET_COUNT; break;
+    case M5_MENU_RF_PRESET: s->rf_preset = (s->rf_preset + (direction < 0 ? 8 : 1)) % 9; break;
     case M5_MENU_WIFI_RX: s->wifi_rx = !s->wifi_rx; break;
     case M5_MENU_WIFI_MODE: s->wifi_mode = (s->wifi_mode + 3 + direction) % 3; break;
     case M5_MENU_WIFI_PRESET: {
-        static const unsigned modes[] = {0,0,2,2,0,0};
+        static const unsigned modes[] = {0,1,2,0,1,2};
         s->wifi_preset = (s->wifi_preset + 6 + direction) % 6;
         s->wifi_mode = modes[s->wifi_preset]; s->wifi_rx = s->wifi_preset != 0 && s->wifi_preset != 4; break;
     }
