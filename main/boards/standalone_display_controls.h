@@ -3,9 +3,6 @@
 #include <stdint.h>
 #include "rx_tuning.h"
 #include "standalone_display.h"
-#if CONFIG_ESP_SDR_LILYGO_T_PAGER
-#include "t_pager_lr1121.h"
-#endif
 
 typedef enum {
     M5_MENU_NONE, M5_MENU_STEP, M5_MENU_SPAN, M5_MENU_Y_POS, M5_MENU_WF_BRIGHT,
