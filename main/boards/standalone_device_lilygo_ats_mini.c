@@ -678,7 +678,7 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
     bool packet_mode=(s->rf_preset==TPAGER_RF_PRESET_LORAWAN_US915_CH38 ||
                       s->rf_preset==TPAGER_RF_PRESET_LORA_PRIVATE_915 ||
                       s->rf_preset==TPAGER_RF_PRESET_BLE_ADVERTISING);
-    t_pager_audio_set_rf_sonification(s->rf_audio && s->rf_preset!=TPAGER_RF_PRESET_OFF && !packet_mode,
+    t_pager_audio_set_rf_sonification(s->rf_audio && s->rf_preset!=TPAGER_RF_PRESET_OFF && !packet_mode && s->rf_preset!=TPAGER_RF_PRESET_METEOR_EXPERIMENT,
         s->rf_preset==TPAGER_RF_PRESET_WEATHER_ACTIVITY?162450000UL:
         s->rf_preset==TPAGER_RF_PRESET_FRS_ACTIVITY?462562500UL:
         s->rf_preset==TPAGER_RF_PRESET_433_ACTIVITY?433920000UL:
@@ -698,7 +698,7 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
             else if (save_err != ESP_ERR_NOT_FOUND && save_err != ESP_ERR_INVALID_STATE)
                 printf("[storage] packet save failed: %s\\n", esp_err_to_name(save_err));
         }
-    } else if(s->rf_preset && !s->rf_audio) {
+    } else if(s->rf_preset && (!s->rf_audio || s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT)) {
         static uint32_t next_rf_sample;
         if((int32_t)(now-next_rf_sample)>=0) {
             next_rf_sample=now+500;
@@ -708,8 +708,14 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
                 s->rf_preset==TPAGER_RF_PRESET_433_ACTIVITY?433920000UL:
                 s->rf_preset==TPAGER_RF_PRESET_24G_ACTIVITY?2412000000UL:915000000UL;
             t_pager_lr1121_scan_result_t sample;
-            if(t_pager_lr1121_scan_sample(hz,&sample)==ESP_OK && sample.valid)
-                printf("[LR1121] %.3f MHz RSSI %d dBm\n",hz/1000000.0,sample.rssi_dbm);
+            esp_err_t sample_err=t_pager_lr1121_scan_sample(hz,&sample);
+            if(sample_err==ESP_OK && sample.valid)
+                printf("[LR1121] %.3f MHz RSSI %d dBm%s\n",hz/1000000.0,sample.rssi_dbm,
+                    s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT?" (OUT-OF-SPEC PROBE; NOT IQ)":"");
+            else if (s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT)
+                printf("[LR1121] Meteor 137.1 MHz probe failed/out of range; no image data\n");
+            if (s->rf_preset==TPAGER_RF_PRESET_METEOR_EXPERIMENT)
+                (void)t_pager_storage_record_meteor_probe(sample.rssi_dbm, sample_err==ESP_OK && sample.valid);
         }
     }
 #endif

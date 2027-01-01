@@ -21,6 +21,7 @@
 
 #define STORAGE_MOUNT "/sdcard"
 #define CAPTURE_DIR STORAGE_MOUNT "/Radio/Captures"
+#define WEATHER_DIR STORAGE_MOUNT "/Radio/Weather"
 #define SD_CS_GPIO GPIO_NUM_21
 #define XL9555_INPUT_PORT1 1
 #define XL9555_OUTPUT_PORT1 3
@@ -117,6 +118,7 @@ int t_pager_storage_init(int host, void *expander) {
         printf("[storage] cannot create Radio directory\n");
         return ESP_FAIL;
     }
+    if (mkdir(WEATHER_DIR, 0775) != 0 && errno != EEXIST) return ESP_FAIL;
     if (mkdir(CAPTURE_DIR, 0775) != 0 && errno != EEXIST) {
         printf("[storage] cannot create Captures directory\n");
         return ESP_FAIL;
@@ -173,6 +175,29 @@ int t_pager_storage_save_packet(uint32_t frequency_hz, int8_t rssi_dbm, int8_t s
                 snprintf(saved_name, name_size, "%s", basename);
             }
         }
+    }
+    xSemaphoreGive(s_lock);
+    return result;
+}
+
+int t_pager_storage_record_meteor_probe(int8_t rssi_dbm, bool valid) {
+    if (!s_ready || !t_pager_storage_card_present()) return ESP_ERR_NOT_FOUND;
+    if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(1000)) != pdTRUE) return ESP_ERR_TIMEOUT;
+    char path[96];
+    snprintf(path, sizeof(path), "%s/meteor_probe.csv", WEATHER_DIR);
+    FILE *file = fopen(path, "a+");
+    int result = ESP_FAIL;
+    if (file) {
+        bool ok = true;
+        if (fseek(file, 0, SEEK_END) == 0 && ftell(file) == 0)
+            ok = fprintf(file, "monotonic_us,frequency_hz,rssi_dbm,probe_status\n") > 0;
+        if (ok)
+            ok = fprintf(file, "%llu,137100000,%d,%s\n",
+                         (unsigned long long)esp_timer_get_time(),
+                         valid ? (int)rssi_dbm : -128, valid ? "rssi_sample" : "tune_failed") > 0;
+        if (ok) ok = fflush(file) == 0 && fsync(fileno(file)) == 0;
+        if (fclose(file) != 0) ok = false;
+        result = ok ? ESP_OK : ESP_FAIL;
     }
     xSemaphoreGive(s_lock);
     return result;
