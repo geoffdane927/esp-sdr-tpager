@@ -134,7 +134,8 @@ endif()
 idf_component_register(SRCS "${receiver}" ${sources}
     LDFRAGMENTS ${fragments}
     PRIV_INCLUDE_DIRS "common" ${target_includes} "diagnostics"
-    REQUIRES ${dependencies})
+    REQUIRES ${dependencies}
+    PRIV_REQUIRES esp_driver_sdspi fatfs sdmmc)
 
 # Semtech emits an intentional #warning for the newer sync-word API even when
 # callers use the legacy-compatible API. Scope its documented opt-out to this
