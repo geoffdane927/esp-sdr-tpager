@@ -38,7 +38,8 @@ static esp_err_t configure_lora(uint8_t sf,uint16_t bw_khz) {
     if(lr11xx_radio_set_pkt_type(ctx(),LR11XX_RADIO_PKT_TYPE_LORA)!=LR11XX_STATUS_OK) return ESP_FAIL;
     if(lr11xx_radio_set_lora_mod_params(ctx(),&mod)!=LR11XX_STATUS_OK) return ESP_FAIL;
     if(lr11xx_radio_set_lora_pkt_params(ctx(),&pkt)!=LR11XX_STATUS_OK) return ESP_FAIL;
-    if(lr11xx_radio_set_lora_sync_word(ctx(),0x12)!=LR11XX_STATUS_OK) return ESP_FAIL;
+    /* Use the legacy private-network command: it selects the same 0x12 sync word and also works with older LR1121 firmware. */
+    if(lr11xx_radio_set_lora_public_network(ctx(),LR11XX_RADIO_LORA_NETWORK_PRIVATE)!=LR11XX_STATUS_OK) return ESP_FAIL;
     return ESP_OK;
 }
 esp_err_t t_pager_lr1121_init(spi_host_device_t host) {
