@@ -67,7 +67,7 @@ static inline int m5stack_adjust(int value, int direction, int step, int minimum
 }
 
 static inline void m5stack_menu_move(m5stack_controls_t *s, bool reverse) {
-    s->menu = reverse ? (s->menu <= M5_MENU_STEP ? M5_MENU_POWER_OFF : s->menu - 1) :
+    s->menu = reverse ? (s->menu <= M5_MENU_STEP ? M5_MENU_LAST : s->menu - 1) :
                        (s->menu == M5_MENU_LAST ? M5_MENU_STEP : s->menu + 1);
     s->reset_done = false;
 }

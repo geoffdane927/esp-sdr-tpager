@@ -69,9 +69,9 @@ esp_err_t t_pager_lr1121_scan_sample(uint32_t f,t_pager_lr1121_scan_result_t *ou
     if(lr11xx_system_set_standby(ctx(),LR11XX_SYSTEM_STANDBY_CFG_RC)!=LR11XX_STATUS_OK ||
        lr11xx_radio_set_rf_freq(ctx(),f)!=LR11XX_STATUS_OK ||
        configure_lora(7,s_band==TPAGER_LR1121_SUBGHZ?500:800)!=ESP_OK) return ESP_FAIL;
-    /* 8 ms dwell; RSSI is sampled in RX. This is a channel-energy survey,
-       not a calibrated wideband IQ FFT or an audio demodulator. */
-    if(lr11xx_radio_set_rx(ctx(),8)!=LR11XX_STATUS_OK) return ESP_FAIL;
+    /* Keep RX active through the RSSI measurement (timeout 0 = continuous).
+       This is a channel-energy survey, not IQ capture or audio demodulation. */
+    if(lr11xx_radio_set_rx(ctx(),0)!=LR11XX_STATUS_OK) return ESP_FAIL;
     esp_rom_delay_us(3000);
     if(lr11xx_radio_get_rssi_inst(ctx(),&out->rssi_dbm)!=LR11XX_STATUS_OK) {
       (void)lr11xx_system_set_standby(ctx(),LR11XX_SYSTEM_STANDBY_CFG_RC); return ESP_FAIL;
