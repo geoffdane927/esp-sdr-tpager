@@ -9,8 +9,8 @@ Install Git and Python, then clone the repository with its ESP-DSP, M5Unified
 and M5GFX submodules:
 
 ~~~sh
-git clone --recursive https://github.com/sake846/esp-sdr-m5.git
-cd esp-sdr-m5
+git clone --recursive https://github.com/geoffdane927/esp-sdr-tpager.git
+cd esp-sdr-tpager
 ~~~
 
 If the repository was cloned without submodules, initialize them from its root:
@@ -29,7 +29,7 @@ use Python 3.12 and ensure Git and Python are on PATH; see the
 [Windows development setup](windows-development-setup.md).
 
 The commands below install ESP-IDF beside this repository and return to the
-repository root. Start in the `esp-sdr-m5` directory.
+repository root. Start in the `esp-sdr-tpager` directory.
 
 **sh (Linux/macOS, Bash or Zsh)**
 
@@ -41,7 +41,7 @@ git checkout 25fe69f946311abdaf9ad56591f25fedbc20ac98
 git submodule update --init --recursive
 ./install.sh esp32,esp32s3
 . ./export.sh
-cd ../esp-sdr-m5
+cd ../esp-sdr-tpager
 ~~~
 
 **PowerShell (Windows)**
@@ -54,7 +54,7 @@ git checkout 25fe69f946311abdaf9ad56591f25fedbc20ac98
 git submodule update --init --recursive
 .\install.ps1 'esp32,esp32s3'
 . .\export.ps1
-Set-Location ..\esp-sdr-m5
+Set-Location ..\esp-sdr-tpager
 ~~~
 
 These target packages cover the M5Stack, LILYGO and ATS-mini profiles listed
