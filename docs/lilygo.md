@@ -109,7 +109,7 @@ these profiles to the existing CI build/export matrix automatically.
   camera is held powered down.
 - Pager and T-Embed: turn the encoder to tune or change the selected setting;
   click it to move through the settings, hold it to return to tuning. On T-Pager,
-  press the side Back button once to close an open menu; it opens the first menu
+  press the encoder's center/Back button (GPIO7) once to close an open menu; it opens the first menu
   item when the menu is closed. T-Pager's encoder direction is reversed.
 - Pager and T-Deck keyboards: `D`/`L` decrease/increase, `H` also decreases,
   `T`/`P`/`F`/`A` cycle STEP/SPAN/FFT/AVE. Enter four digits for a frequency in
