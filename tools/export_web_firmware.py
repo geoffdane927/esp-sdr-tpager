@@ -105,7 +105,7 @@ def export_launcher_app(build, output, board, args):
         'image_size': len(data), 'required_partition_size': len(data),
         'install_method': 'M5Launcher app installer only',
         'contains_bootloader': False, 'contains_partition_table': False
-    }, indent=2) + '\\n')
+    }, indent=2) + '\n')
 
 
 def export(build, output, board, label, version, allow_larger_flash=False, launcher_app=False):
