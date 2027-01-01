@@ -85,6 +85,14 @@ jobs:
           path: artifacts/${{ matrix.id }}/
           if-no-files-found: error
           retention-days: 30
+      - name: Upload M5Launcher app-only firmware
+        if: matrix.launcher_app
+        uses: actions/upload-artifact@v4
+        with:
+          name: m5launcher-app-${{ matrix.id }}
+          path: artifacts/${{ matrix.id }}/launcher/
+          if-no-files-found: error
+          retention-days: 90
       - name: Upload build diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
