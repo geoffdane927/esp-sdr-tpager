@@ -415,11 +415,11 @@ static void input_init(void) {
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &io_config, &pager_expander));
     /* XL9555: keep unused radios, amplifier and SD off; release keyboard reset. */
     reg_write(pager_expander, 2, 0x80);
-    reg_write(expander, 3, 0x01);
-    reg_write(expander, 6, 0x40);
-    reg_write(expander, 7, 0xee);
+    reg_write(pager_expander, 3, 0x01);
+    reg_write(pager_expander, 6, 0x40);
+    reg_write(pager_expander, 7, 0xee);
     vTaskDelay(pdMS_TO_TICKS(20));
-    reg_write(expander, 2, 0x84);
+    reg_write(pager_expander, 2, 0x84);
     vTaskDelay(pdMS_TO_TICKS(20));
     /* Bring up the ES8311 headphone/speaker output after the expander is ready.
        Audio init is non-fatal: SDR operation remains available if codec is absent. */
