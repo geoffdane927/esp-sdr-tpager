@@ -55,6 +55,24 @@ idf.py -B build-lilygo-t-pager -DIDF_TARGET=esp32s3 -DSDKCONFIG=build-lilygo-t-p
 idf.py -B build-lilygo-t-pager -p PORT flash
 ```
 
+### Keep M5Launcher installed on T-Pager
+
+The CI build also publishes a separate artifact named
+`m5launcher-app-lilygo-t-pager`. It contains **only** the ESP application
+image (`esp-sdr-lilygo-t-pager.bin`), with no bootloader and no partition
+table. Download that artifact and install the `.bin` from inside M5Launcher
+using its OTA/WebUI installer or SD-card app installer. M5Launcher then places
+ESP-SDR in an available application slot and remains the launcher.
+
+**Do not** use `idf.py flash`, the full `flash_args` file, or the regular
+multi-image firmware artifact when preserving M5Launcher. Those methods write
+the bootloader and partition table as well as the application, replacing the
+existing Launcher installation and its partition layout.
+
+M5Launcher must have an available app slot large enough for the application.
+If it offers to repartition flash, cancel rather than changing the existing
+layout when preserving Launcher is the priority.
+
 For T-Watch 2020, use `IDF_TARGET=esp32` and select the profile for the revision
 printed on your watch. The backlight GPIO and touch reset wiring differ across revisions.
 
