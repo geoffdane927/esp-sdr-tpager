@@ -78,6 +78,7 @@ typedef int gpio_num_t;
 typedef void *spi_device_handle_t;
 typedef uintptr_t i2c_master_dev_handle_t;
 typedef void *i2c_master_bus_handle_t;
+static bool t_pager_audio_init(i2c_master_bus_handle_t bus, i2c_master_dev_handle_t expander){return true;}
 typedef void *SemaphoreHandle_t;
 typedef void *TaskHandle_t;
 typedef struct {uint64_t pin_bit_mask; int mode,pull_up_en,intr_type;} gpio_config_t;
