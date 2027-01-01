@@ -894,7 +894,7 @@ void standalone_device_lilygo_ats_mini_init(void) {
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
     esp_err_t storage_err = t_pager_storage_init(SPI2_HOST, pager_expander);
     if (storage_err != ESP_OK)
-        printf("[storage] SD capture library unavailable: %s\\n", esp_err_to_name(storage_err));
+        printf("[storage] SD capture library unavailable (%d)\\n", storage_err);
 #endif
 #if LILYGO_EPAPER
     const gpio_config_t busy = {.pin_bit_mask = PIN(37), .mode = GPIO_MODE_INPUT};
