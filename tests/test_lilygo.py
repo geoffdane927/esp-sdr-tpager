@@ -79,6 +79,7 @@ typedef void *spi_device_handle_t;
 typedef uintptr_t i2c_master_dev_handle_t;
 typedef void *i2c_master_bus_handle_t;
 static bool t_pager_audio_init(i2c_master_bus_handle_t bus, i2c_master_dev_handle_t expander){return true;}
+static int t_pager_lr1121_init(int host){return ESP_OK;}
 typedef void *SemaphoreHandle_t;
 typedef void *TaskHandle_t;
 typedef struct {uint64_t pin_bit_mask; int mode,pull_up_en,intr_type;} gpio_config_t;
@@ -350,7 +351,7 @@ class LilygoProfiles(unittest.TestCase):
     @unittest.skipUnless(COMPILER, 'Host C compiler unavailable')
     def test_board_io_rendering_and_receiver_handoff(self):
         sources = '\n'.join((ROOT/'main/boards'/f).read_text() for f in ['standalone_device_lilygo_ats_mini.c', 'standalone_display.c'])
-        headers = ['t_pager_audio.h', 'driver/gpio.h', 'driver/spi_master.h', 'driver/i2c_master.h', 'driver/rtc_io.h',
+        headers = ['t_pager_audio.h', 't_pager_lr1121.h', 'driver/gpio.h', 'driver/spi_master.h', 'driver/i2c_master.h', 'driver/rtc_io.h',
                    'esp_check.h', 'esp_heap_caps.h', 'esp_sleep.h', 'esp_timer.h', 'nvs.h',
                    'freertos/FreeRTOS.h', 'freertos/task.h', 'freertos/semphr.h']
         for h in headers:
