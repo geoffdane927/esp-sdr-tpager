@@ -79,10 +79,13 @@ typedef void *spi_device_handle_t;
 typedef uintptr_t i2c_master_dev_handle_t;
 typedef void *i2c_master_bus_handle_t;
 static bool t_pager_audio_init(i2c_master_bus_handle_t bus, i2c_master_dev_handle_t expander){return true;}
+typedef enum { TPAGER_RF_PRESET_OFF=0, TPAGER_RF_PRESET_433_ACTIVITY, TPAGER_RF_PRESET_WEATHER_ACTIVITY, TPAGER_RF_PRESET_FRS_ACTIVITY, TPAGER_RF_PRESET_915_ACTIVITY, TPAGER_RF_PRESET_LORAWAN_US915_CH38, TPAGER_RF_PRESET_LORA_PRIVATE_915, TPAGER_RF_PRESET_BLE_ADVERTISING, TPAGER_RF_PRESET_COUNT } t_pager_rf_preset_t;
+typedef struct { uint8_t length; uint8_t data[255]; int8_t rssi_dbm; int8_t snr_db; uint32_t frequency_hz; bool ble_advertisement; } t_pager_lr1121_packet_t;
+typedef struct { uint32_t frequency_hz; int8_t rssi_dbm; bool valid; } t_pager_lr1121_scan_result_t;
 static void t_pager_audio_set_rf_sonification(bool enabled,uint32_t frequency_hz){(void)enabled;(void)frequency_hz;}
-static int t_pager_lr1121_apply_preset(int preset,uint32_t *frequency_hz){(void)preset;if(frequency_hz)*frequency_hz=0;return ESP_OK;}
-static int t_pager_lr1121_receive_poll(void *packet){(void)packet;return 2;}
-static int t_pager_lr1121_scan_sample(uint32_t frequency,void *result){(void)frequency;(void)result;return 2;}
+static int t_pager_lr1121_apply_preset(t_pager_rf_preset_t preset,uint32_t *frequency_hz){(void)preset;if(frequency_hz)*frequency_hz=0;return ESP_OK;}
+static int t_pager_lr1121_receive_poll(t_pager_lr1121_packet_t *packet){(void)packet;return 2;}
+static int t_pager_lr1121_scan_sample(uint32_t frequency,t_pager_lr1121_scan_result_t *result){(void)frequency;(void)result;return 2;}
 static int t_pager_lr1121_init(int host){return ESP_OK;}
 typedef void *SemaphoreHandle_t;
 typedef void *TaskHandle_t;

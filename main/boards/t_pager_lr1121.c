@@ -73,7 +73,7 @@ esp_err_t t_pager_lr1121_scan_sample(uint32_t f,t_pager_lr1121_scan_result_t *ou
     memset(out,0,sizeof(*out)); out->frequency_hz=f;
     if(lr11xx_system_set_standby(ctx(),LR11XX_SYSTEM_STANDBY_CFG_RC)!=LR11XX_STATUS_OK ||
        lr11xx_radio_set_rf_freq(ctx(),f)!=LR11XX_STATUS_OK ||
-       configure_lora(7,s_band==TPAGER_LR1121_SUBGHZ?500:800,false)!=ESP_OK) return ESP_FAIL;
+       configure_lora(7,s_band==TPAGER_LR1121_SUBGHZ?(f<300000000UL?250:500):800,false)!=ESP_OK) return ESP_FAIL;
     /* Keep RX active through the RSSI measurement (timeout 0 = continuous).
        This is a channel-energy survey, not IQ capture or audio demodulation. */
     if(lr11xx_radio_set_rx(ctx(),0)!=LR11XX_STATUS_OK) return ESP_FAIL;
