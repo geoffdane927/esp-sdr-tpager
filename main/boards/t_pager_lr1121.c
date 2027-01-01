@@ -142,7 +142,7 @@ static esp_err_t start_ble_channel(uint8_t channel) {
     s_mode=RADIO_MODE_BLE; return ESP_OK;
 }
 esp_err_t t_pager_lr1121_apply_preset(t_pager_rf_preset_t preset,uint32_t *frequency_hz) {
-    static const uint32_t freq[TPAGER_RF_PRESET_COUNT]={0,433920000UL,162450000UL,462562500UL,915000000UL,909900000UL,915000000UL,2402000000UL};
+    static const uint32_t freq[TPAGER_RF_PRESET_COUNT]={0,433920000UL,162450000UL,462562500UL,915000000UL,909900000UL,915000000UL,2412000000UL,2402000000UL};
     if(!s_ready || preset>=TPAGER_RF_PRESET_COUNT) return ESP_ERR_INVALID_ARG;
     t_pager_lr1121_stop();
     if(preset==TPAGER_RF_PRESET_OFF) { if(frequency_hz)*frequency_hz=0; return ESP_OK; }

@@ -51,7 +51,7 @@ static void m5stack_menu_value(char *value, size_t size) {
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
     case M5_MENU_RF_AUDIO: snprintf(value, size, "%s", controls.rf_audio ? "ON" : "OFF"); break;
     case M5_MENU_RF_PRESET: {
-        static const char *const presets[]={"OFF","433 ACTIVITY","WEATHER 162.45","FRS 462.56","915 ACTIVITY","US915 LORA CH38","LORA PRIVATE","BLE ADVERTISING"};
+        static const char *const presets[]={"OFF","433 ACTIVITY","WEATHER 162.45","FRS 462.56","915 ACTIVITY","US915 LORA CH38","LORA PRIVATE","2.4G ENERGY","BLE ADVERTISING"};
         snprintf(value,size,"%s",presets[controls.rf_preset<8?controls.rf_preset:0]); break;
     }
 #endif

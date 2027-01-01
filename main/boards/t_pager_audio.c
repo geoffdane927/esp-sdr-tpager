@@ -191,8 +191,10 @@ static void rf_sonification_task(void *unused)
 
 void t_pager_audio_set_rf_sonification(bool enabled, uint32_t frequency_hz)
 {
-    if (frequency_hz >= TPAGER_LR1121_FREQ_MIN_SUBGHZ_HZ &&
-        frequency_hz <= TPAGER_LR1121_FREQ_MAX_SUBGHZ_HZ)
+    if ((frequency_hz >= TPAGER_LR1121_FREQ_MIN_SUBGHZ_HZ &&
+         frequency_hz <= TPAGER_LR1121_FREQ_MAX_SUBGHZ_HZ) ||
+        (frequency_hz >= TPAGER_LR1121_FREQ_MIN_HF_HZ &&
+         frequency_hz <= TPAGER_LR1121_FREQ_MAX_HF_HZ))
         rf_sonification_frequency_hz = frequency_hz;
     rf_sonification_enabled = enabled;
     if (enabled && ready && !rf_sonification_worker) {
