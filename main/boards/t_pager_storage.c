@@ -145,8 +145,8 @@ void t_pager_storage_poll(void) {
             s_ready = false;
             printf("[storage] SD card removed; volume unmounted\n");
         } else {
+            /* Keep mounted state; card-detect blocks I/O and the next poll retries unmount. */
             printf("[storage] SD unmount after removal failed: %s\n", esp_err_to_name(err));
-            s_ready = false; /* Refuse further writes until a successful remount. */
         }
     } else if (present && !s_ready) {
         (void)mount_card_locked();
@@ -228,8 +228,10 @@ int t_pager_storage_record_meteor_probe(int8_t rssi_dbm, bool valid) {
 
 int t_pager_storage_list_capture(unsigned index, char *name, size_t name_size) {
     if (!s_ready || !name || !name_size) return ESP_ERR_INVALID_STATE;
+    if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(1000)) != pdTRUE) return ESP_ERR_TIMEOUT;
+    if (!read_card_detect()) { xSemaphoreGive(s_lock); return ESP_ERR_NOT_FOUND; }
     DIR *dir = opendir(CAPTURE_DIR);
-    if (!dir) return ESP_FAIL;
+    if (!dir) { xSemaphoreGive(s_lock); return ESP_FAIL; }
     struct dirent *entry;
     unsigned found = 0;
     esp_err_t result = ESP_ERR_NOT_FOUND;
@@ -242,6 +244,7 @@ int t_pager_storage_list_capture(unsigned index, char *name, size_t name_size) {
         }
     }
     closedir(dir);
+    xSemaphoreGive(s_lock);
     return result;
 }
 
@@ -250,6 +253,7 @@ int t_pager_storage_load_capture(const char *name, t_pager_capture_info_t *info,
     if (!s_ready || !valid_name(name) || !info || (!payload && capacity))
         return ESP_ERR_INVALID_ARG;
     if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(1000)) != pdTRUE) return ESP_ERR_TIMEOUT;
+    if (!read_card_detect()) { xSemaphoreGive(s_lock); return ESP_ERR_NOT_FOUND; }
     char path[96];
     snprintf(path, sizeof(path), "%s/%s", CAPTURE_DIR, name);
     FILE *file = fopen(path, "rb");
@@ -264,12 +268,15 @@ int t_pager_storage_load_capture(const char *name, t_pager_capture_info_t *info,
         ok = payload && fread(payload, header.payload_length, 1, file) == 1;
     int trailing = fgetc(file);
     fclose(file);
-    if (!ok || trailing != EOF || crc32_bytes(payload, header.payload_length) != header.payload_crc32)
+    if (!ok || trailing != EOF || crc32_bytes(payload, header.payload_length) != header.payload_crc32) {
+        xSemaphoreGive(s_lock);
         return ESP_ERR_INVALID_CRC;
+    }
     info->frequency_hz = header.frequency_hz;
     info->monotonic_us = header.monotonic_us;
     info->rssi_dbm = header.rssi_dbm;
     info->snr_db = header.snr_db;
     info->payload_length = header.payload_length;
+    xSemaphoreGive(s_lock);
     return ESP_OK;
 }
