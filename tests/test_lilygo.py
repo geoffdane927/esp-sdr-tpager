@@ -215,7 +215,7 @@ int main(void){
  registers[0x35][0x32]=0x24;standalone_display_power_off();
  assert(registers[0x35][0x32]==0xa4);
 #elif CONFIG_ESP_SDR_LILYGO_T_PAGER
- assert(registers[0x20][2]==0x8c && registers[0x20][3]==1);
+ assert(registers[0x20][2]==0x8e && registers[0x20][3]==1);
  assert(registers[0x34][0x1d]==0x0f && registers[0x34][0x1f]==3);
  assert(levels[21] && levels[36] && levels[39] && madctl==0xe8);
 #elif CONFIG_ESP_SDR_LILYGO_T_EMBED_SI4732
