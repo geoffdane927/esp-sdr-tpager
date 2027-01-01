@@ -97,7 +97,7 @@ static esp_err_t mount_card_locked(void) {
     if (err != ESP_OK) {
         s_card = NULL;
         s_ready = false;
-        printf("[storage] SD mount failed: %s (check FAT32 card and shared SPI bus)\\n",
+        printf("[storage] SD mount failed: %s (check FAT32 card and shared SPI bus)\n",
                esp_err_to_name(err));
         return err;
     }
@@ -106,7 +106,7 @@ static esp_err_t mount_card_locked(void) {
     if (mkdir(CAPTURE_DIR, 0775) != 0 && errno != EEXIST) return ESP_FAIL;
     s_ready = true;
     sdmmc_card_print_info(stdout, s_card);
-    printf("[storage] capture library ready at %s\\n", CAPTURE_DIR);
+    printf("[storage] capture library ready at %s\n", CAPTURE_DIR);
     return ESP_OK;
 }
 
@@ -143,9 +143,9 @@ void t_pager_storage_poll(void) {
         if (err == ESP_OK) {
             s_card = NULL;
             s_ready = false;
-            printf("[storage] SD card removed; volume unmounted\\n");
+            printf("[storage] SD card removed; volume unmounted\n");
         } else {
-            printf("[storage] SD unmount after removal failed: %s\\n", esp_err_to_name(err));
+            printf("[storage] SD unmount after removal failed: %s\n", esp_err_to_name(err));
             s_ready = false; /* Refuse further writes until a successful remount. */
         }
     } else if (present && !s_ready) {
@@ -249,7 +249,8 @@ int t_pager_storage_load_capture(const char *name, t_pager_capture_info_t *info,
                                        uint8_t *payload, size_t capacity) {
     if (!s_ready || !valid_name(name) || !info || (!payload && capacity))
         return ESP_ERR_INVALID_ARG;
-    if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(1000)) != pdTRUE) return ESP_ERR_TIMEOUT;\n    char path[96];
+    if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(1000)) != pdTRUE) return ESP_ERR_TIMEOUT;
+    char path[96];
     snprintf(path, sizeof(path), "%s/%s", CAPTURE_DIR, name);
     FILE *file = fopen(path, "rb");
     if (!file) { xSemaphoreGive(s_lock); return ESP_ERR_NOT_FOUND; }
