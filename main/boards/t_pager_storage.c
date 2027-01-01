@@ -189,10 +189,9 @@ int t_pager_storage_save_packet(uint32_t frequency_hz, int8_t rssi_dbm, int8_t s
         snprintf(final, sizeof(final), "%s/%s", CAPTURE_DIR, basename);
         snprintf(temporary, sizeof(temporary), "%s/.%s.tmp", CAPTURE_DIR, basename);
         struct stat st;
-        if (stat(final, &st) == 0 || stat(temporary, &st) == 0) {
-            result = ESP_ERR_INVALID_STATE;
-            continue;
-        }
+        if (stat(final, &st) == 0) { result = ESP_ERR_INVALID_STATE; continue; }
+        if (errno != ENOENT) { result = ESP_FAIL; break; }
+        if (stat(temporary, &st) == 0) { result = ESP_ERR_INVALID_STATE; continue; }
         if (errno != ENOENT) { result = ESP_FAIL; break; }
         result = ESP_OK;
         break;
