@@ -79,6 +79,7 @@ typedef void *spi_device_handle_t;
 typedef uintptr_t i2c_master_dev_handle_t;
 typedef void *i2c_master_bus_handle_t;
 static bool t_pager_audio_init(i2c_master_bus_handle_t bus, i2c_master_dev_handle_t expander){return true;}
+static void t_pager_audio_set_rf_sonification(bool enabled,uint32_t frequency_hz){(void)enabled;(void)frequency_hz;}
 static int t_pager_lr1121_init(int host){return ESP_OK;}
 typedef void *SemaphoreHandle_t;
 typedef void *TaskHandle_t;
@@ -385,13 +386,13 @@ int main(void){
  lilygo_key(&s,2412,'q',true);assert(s.menu==M5_MENU_STEP);
  lilygo_key(&s,2412,'q',false);assert(s.menu==M5_MENU_NONE);
  s.menu=M5_MENU_STEP;lilygo_key(&s,2412,'b',false);assert(s.menu==M5_MENU_NONE);
- /* The T-Pager's physical Back button closes an open menu on a short press. */
+ /* A short T-Pager click advances; a long click dismisses the menu. */
  s.menu=M5_MENU_STEP;
  m5stack_controls_update(&s,2412,2,0,false);
  m5stack_controls_update(&s,2412,2,31,false);
  m5stack_controls_update(&s,2412,0,40,false);
  m5stack_controls_update(&s,2412,0,71,false);
- assert(s.menu==M5_MENU_NONE);
+ assert(s.menu==M5_MENU_SPAN);
  assert(lilygo_tca_key(0x80|20)=='a' && lilygo_tca_key(0x80|18)=='d');
  assert(lilygo_tca_key(0x80|40)==' ' && !lilygo_tca_key(20));
  assert(!lilygo_tca_key(0x80) && !lilygo_tca_key(0xff));
