@@ -102,6 +102,7 @@ elseif(CONFIG_ESP_SDR_M5STACK OR CONFIG_ESP_SDR_LILYGO OR CONFIG_ESP_SDR_ATS_MIN
     list(APPEND sources "boards/standalone_display.c" "boards/board_battery.c")
     if(CONFIG_ESP_SDR_LILYGO OR CONFIG_ESP_SDR_ATS_MINI)
         if(CONFIG_ESP_SDR_LILYGO_T_PAGER)
+            list(APPEND dependencies esp_rom)
             list(APPEND sources
                 "boards/t_pager_audio.c"
                 "boards/t_pager_lr1121.c"
