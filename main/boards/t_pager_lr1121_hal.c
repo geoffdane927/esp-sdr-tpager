@@ -38,8 +38,8 @@ lr11xx_hal_status_t lr11xx_hal_read(const void *ctx,const uint8_t *cmd,uint16_t 
 lr11xx_hal_status_t lr11xx_hal_direct_read(const void *ctx,uint8_t *data,uint16_t n) {
     uint8_t zeros[260]={0},rx[260];
     if(!data||n>255||!wait_ready(100)) return LR11XX_HAL_STATUS_ERROR;
-    if(transfer(ctx,zeros,rx,(size_t)n+1)!=LR11XX_HAL_STATUS_OK) return LR11XX_HAL_STATUS_ERROR;
-    memcpy(data,rx+1,n); return LR11XX_HAL_STATUS_OK;
+    if(transfer(ctx,zeros,rx,n)!=LR11XX_HAL_STATUS_OK) return LR11XX_HAL_STATUS_ERROR;
+    memcpy(data,rx,n); return LR11XX_HAL_STATUS_OK;
 }
 lr11xx_hal_status_t lr11xx_hal_reset(const void *ctx) {
     (void)ctx; gpio_set_level(TPAGER_LR1121_RESET,0); esp_rom_delay_us(200);
