@@ -382,6 +382,14 @@ int main(void){
  lilygo_key(&s,2412,'D',false);assert(s.step==3);
  lilygo_key(&s,2412,'q',true);assert(s.menu==M5_MENU_STEP);
  lilygo_key(&s,2412,'q',false);assert(s.menu==M5_MENU_NONE);
+ s.menu=M5_MENU_STEP;lilygo_key(&s,2412,'b',false);assert(s.menu==M5_MENU_NONE);
+ /* The T-Pager's physical Back button closes an open menu on a short press. */
+ s.menu=M5_MENU_STEP;
+ m5stack_controls_update(&s,2412,2,0,false);
+ m5stack_controls_update(&s,2412,2,31,false);
+ m5stack_controls_update(&s,2412,0,40,false);
+ m5stack_controls_update(&s,2412,0,71,false);
+ assert(s.menu==M5_MENU_NONE);
  assert(lilygo_tca_key(0x80|20)=='a' && lilygo_tca_key(0x80|18)=='d');
  assert(lilygo_tca_key(0x80|40)==' ' && !lilygo_tca_key(20));
  assert(!lilygo_tca_key(0x80) && !lilygo_tca_key(0xff));
@@ -390,4 +398,4 @@ int main(void){
  }
  return 0;
 }
-''', ['CONFIG_ESP_SDR_LILYGO=1'])
+''', ['CONFIG_ESP_SDR_LILYGO=1', 'CONFIG_ESP_SDR_LILYGO_T_PAGER=1'])
