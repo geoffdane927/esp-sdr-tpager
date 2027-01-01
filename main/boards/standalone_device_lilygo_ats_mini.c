@@ -2,6 +2,9 @@
 #include "standalone_device_lilygo_ats_mini.h"
 #include "standalone_device_lilygo_ats_mini_controls.h"
 #include "standalone_device_m5stack_input.h"
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+#include "t_pager_audio.h"
+#endif
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "driver/rtc_io.h"
@@ -414,6 +417,9 @@ static void input_init(void) {
     vTaskDelay(pdMS_TO_TICKS(20));
     reg_write(expander, 2, 0x84);
     vTaskDelay(pdMS_TO_TICKS(20));
+    /* Bring up the ES8311 headphone/speaker output after the expander is ready.
+       Audio init is non-fatal: SDR operation remains available if codec is absent. */
+    (void)t_pager_audio_init(bus, expander);
 #endif
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER || CONFIG_ESP_SDR_LILYGO_T_DECK_PRO || CONFIG_ESP_SDR_LILYGO_T_DECK_PRO_V11
     const i2c_device_config_t keyboard_config = {
