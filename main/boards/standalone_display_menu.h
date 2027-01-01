@@ -7,7 +7,7 @@ static const char *const m5stack_menu_names[] = {
     "", "FREQ STEP", "FREQ SPAN", "Y POS", "WF BRIGHT", "WF CONTRAST", "WF SPEED",
     "FFT NUM", "FFT AVERAGE", "SPEC MODE", "AGC TYPE", "RF GAIN", "FILTER", "ABOUT", "RESET", "POWER OFF",
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-    "RF FREQ", "RF AUDIO",
+    "RF AUDIO", "RF PRESET",
 #endif
 };
 
@@ -49,9 +49,11 @@ static void m5stack_menu_value(char *value, size_t size) {
     case M5_MENU_RESET: snprintf(value, size, "%s", controls.reset_done ? "DONE" : "RIGHT RESET"); break;
     case M5_MENU_POWER_OFF: snprintf(value, size, "RIGHT OFF"); break;
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-    case M5_MENU_RF_FREQ:
-        snprintf(value, size, "%s", controls.rf_frequency_index ? "915 MHZ" : "433.92 MHZ"); break;
     case M5_MENU_RF_AUDIO: snprintf(value, size, "%s", controls.rf_audio ? "ON" : "OFF"); break;
+    case M5_MENU_RF_PRESET: {
+        static const char *const presets[]={"OFF","433 ACTIVITY","WEATHER 162.45","FRS 462.56","915 ACTIVITY","US915 LORA CH38","LORA PRIVATE","BLE ADVERTISING"};
+        snprintf(value,size,"%s",presets[controls.rf_preset<8?controls.rf_preset:0]); break;
+    }
 #endif
     default: value[0] = '\0'; break;
     }

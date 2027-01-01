@@ -666,8 +666,43 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
     if (s->filter > 63) s->filter = 63;
 #endif
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-    t_pager_audio_set_rf_sonification(s->rf_audio,
-        s->rf_frequency_index ? 915000000UL : 433920000UL);
+    if (s->rf_preset_applied != s->rf_preset) {
+        uint32_t tuned_hz=0;
+        if (t_pager_lr1121_apply_preset((t_pager_rf_preset_t)s->rf_preset,&tuned_hz)==ESP_OK) {
+            s->rf_preset_applied=s->rf_preset;
+            if(tuned_hz) mhz=(unsigned)(tuned_hz/1000000UL);
+            if(s->rf_preset==TPAGER_RF_PRESET_OFF) s->rf_audio=false;
+        } else printf("[LR1121] preset %u failed to start\\n",s->rf_preset);
+    }
+    bool packet_mode=(s->rf_preset==TPAGER_RF_PRESET_LORAWAN_US915_CH38 ||
+                      s->rf_preset==TPAGER_RF_PRESET_LORA_PRIVATE_915 ||
+                      s->rf_preset==TPAGER_RF_PRESET_BLE_ADVERTISING);
+    t_pager_audio_set_rf_sonification(s->rf_audio && !packet_mode,
+        s->rf_preset==TPAGER_RF_PRESET_WEATHER_ACTIVITY?162450000UL:
+        s->rf_preset==TPAGER_RF_PRESET_FRS_ACTIVITY?462562500UL:
+        s->rf_preset==TPAGER_RF_PRESET_433_ACTIVITY?433920000UL:915000000UL);
+    if(packet_mode) {
+        t_pager_lr1121_packet_t packet;
+        if(t_pager_lr1121_receive_poll(&packet)==ESP_OK) {
+            printf("[LR1121] %s %lu Hz RSSI %d dBm len %u data:",packet.ble_advertisement?"BLE ADV":"LoRa",
+                (unsigned long)packet.frequency_hz,packet.rssi_dbm,packet.length);
+            for(unsigned i=0;i<packet.length;i++) printf(" %02X",packet.data[i]);
+            printf(" | ");
+            for(unsigned i=0;i<packet.length;i++) { unsigned char ch=packet.data[i]; putchar(ch>=32&&ch<127?ch:'.'); }
+            printf("\\n");
+        }
+    } else if(s->rf_preset && !s->rf_audio) {
+        static uint32_t next_rf_sample;
+        if((int32_t)(now-next_rf_sample)>=0) {
+            next_rf_sample=now+500;
+            uint32_t hz=s->rf_preset==TPAGER_RF_PRESET_WEATHER_ACTIVITY?162450000UL:
+                s->rf_preset==TPAGER_RF_PRESET_FRS_ACTIVITY?462562500UL:
+                s->rf_preset==TPAGER_RF_PRESET_433_ACTIVITY?433920000UL:915000000UL;
+            t_pager_lr1121_scan_result_t sample;
+            if(t_pager_lr1121_scan_sample(hz,&sample)==ESP_OK && sample.valid)
+                printf("[LR1121] %.3f MHz RSSI %d dBm\\n",hz/1000000.0,sample.rssi_dbm);
+        }
+    }
 #endif
     return mhz;
 }
@@ -821,7 +856,7 @@ void standalone_device_lilygo_ats_mini_init(void) {
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
     /* XL9555 P03 powers the built-in LR1121. Keep the amplifier's P01
        control and the SD/NFC power controls unchanged. */
-    reg_write(pager_expander, 2, 0x8c);
+    reg_write(pager_expander, 2, 0x8e);
     vTaskDelay(pdMS_TO_TICKS(10));
     if (t_pager_lr1121_init(SPI2_HOST) != ESP_OK) {
         /* The main SDR remains usable if the optional radio fails to boot. */

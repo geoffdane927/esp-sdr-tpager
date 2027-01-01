@@ -80,6 +80,9 @@ typedef uintptr_t i2c_master_dev_handle_t;
 typedef void *i2c_master_bus_handle_t;
 static bool t_pager_audio_init(i2c_master_bus_handle_t bus, i2c_master_dev_handle_t expander){return true;}
 static void t_pager_audio_set_rf_sonification(bool enabled,uint32_t frequency_hz){(void)enabled;(void)frequency_hz;}
+static int t_pager_lr1121_apply_preset(int preset,uint32_t *frequency_hz){(void)preset;if(frequency_hz)*frequency_hz=0;return ESP_OK;}
+static int t_pager_lr1121_receive_poll(void *packet){(void)packet;return 2;}
+static int t_pager_lr1121_scan_sample(uint32_t frequency,void *result){(void)frequency;(void)result;return 2;}
 static int t_pager_lr1121_init(int host){return ESP_OK;}
 typedef void *SemaphoreHandle_t;
 typedef void *TaskHandle_t;
@@ -393,6 +396,8 @@ int main(void){
  m5stack_controls_update(&s,2412,0,40,false);
  m5stack_controls_update(&s,2412,0,71,false);
  assert(s.menu==M5_MENU_SPAN);
+ s.menu=M5_MENU_RF_PRESET; s.rf_preset=0; m5stack_menu_adjust(&s,2412,1); assert(s.rf_preset==1);
+ m5stack_menu_adjust(&s,2412,-1); assert(s.rf_preset==0);
  assert(lilygo_tca_key(0x80|20)=='a' && lilygo_tca_key(0x80|18)=='d');
  assert(lilygo_tca_key(0x80|40)==' ' && !lilygo_tca_key(20));
  assert(!lilygo_tca_key(0x80) && !lilygo_tca_key(0xff));

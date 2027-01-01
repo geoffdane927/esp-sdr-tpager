@@ -10,8 +10,8 @@ typedef enum {
     M5_MENU_SPECTRUM, M5_MENU_AGC, M5_MENU_GAIN, M5_MENU_FILTER, M5_MENU_ABOUT, M5_MENU_RESET,
     M5_MENU_POWER_OFF,
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-    M5_MENU_RF_FREQ, M5_MENU_RF_AUDIO,
-    M5_MENU_LAST = M5_MENU_RF_AUDIO,
+    M5_MENU_RF_AUDIO, M5_MENU_RF_PRESET,
+    M5_MENU_LAST = M5_MENU_RF_PRESET,
 #else
     M5_MENU_LAST = M5_MENU_POWER_OFF,
 #endif
@@ -22,7 +22,7 @@ typedef struct {
     unsigned raw, stable, step, rate, fft, average;
     m5stack_menu_t menu;
     int y_pos, wf_bright, wf_contrast, filter;
-    unsigned wf_speed, agc, gain, gain_max, rx_dirty, about, rf_frequency_index;
+    unsigned wf_speed, agc, gain, gain_max, rx_dirty, about, rf_preset, rf_preset_applied;
     unsigned keyboard_frequency_value, keyboard_frequency_length;
     uint32_t changed[3], b_pressed, last_input;
     uint32_t keyboard_space_deadline;
@@ -51,7 +51,8 @@ static inline void m5stack_controls_defaults(m5stack_controls_t *s) {
     s->filter = -1; /* Follow the selected span. */
     s->about = 0;
     s->rf_audio = false;
-    s->rf_frequency_index = 1;
+    s->rf_preset = 0;
+    s->rf_preset_applied = UINT32_MAX;
     s->density_mode = s->density_failed = false;
     s->keyboard_frequency_value = s->keyboard_frequency_length = 0;
     s->keyboard_space_pending = s->keyboard_space_down = s->keyboard_space_used = false;
@@ -119,8 +120,8 @@ static inline unsigned m5stack_menu_adjust(m5stack_controls_t *s, unsigned mhz, 
         else standalone_display_power_off();
         break;
 #if CONFIG_ESP_SDR_LILYGO_T_PAGER
-    case M5_MENU_RF_FREQ: s->rf_frequency_index ^= 1u; break;
     case M5_MENU_RF_AUDIO: s->rf_audio = !s->rf_audio; break;
+    case M5_MENU_RF_PRESET: s->rf_preset = (s->rf_preset + (direction < 0 ? 7 : 1)) % 8; break;
 #endif
     }
     return mhz;
