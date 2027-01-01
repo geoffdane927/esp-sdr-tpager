@@ -24,6 +24,8 @@ jobs:
       - name: Run LILYGO host regression tests
         # Keep this build gate scoped to the selected LILYGO target family;
         # unrelated M5Stack, ATS-mini and watch harnesses currently fail independently.
+        env:
+          ESP_SDR_TEST_PROFILE: lilygo-t-pager
         run: python3 -m unittest discover -s tests -p 'test_lilygo.py'
       - id: catalog
         run: |
