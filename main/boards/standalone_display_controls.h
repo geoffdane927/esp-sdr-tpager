@@ -167,7 +167,13 @@ static inline unsigned m5stack_controls_update(m5stack_controls_t *s, unsigned m
                 s->b_pressed = now;
                 s->b_long = false;
             } else if (!s->b_long) {
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+                /* The T-Pager's side/back button must always dismiss an open menu. */
+                if (s->menu != M5_MENU_NONE) s->menu = M5_MENU_NONE;
+                else m5stack_menu_move(s, false);
+#else
                 m5stack_menu_move(s, false);
+#endif
             }
         } else if (s->stable & bit) {
             s->suppress_release[j] = false;
