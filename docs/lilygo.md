@@ -108,8 +108,9 @@ these profiles to the existing CI build/export matrix automatically.
   are disabled for battery-free USB operation; SD is deselected and the optional
   camera is held powered down.
 - Pager and T-Embed: turn the encoder to tune or change the selected setting;
-  click it to move through the settings, hold it to return to tuning. T-Pager's
-  encoder direction is reversed.
+  click it to move through the settings, hold it to return to tuning. On T-Pager,
+  press the side Back button once to close an open menu; it opens the first menu
+  item when the menu is closed. T-Pager's encoder direction is reversed.
 - Pager and T-Deck keyboards: `D`/`L` decrease/increase, `H` also decreases,
   `T`/`P`/`F`/`A` cycle STEP/SPAN/FFT/AVE. Enter four digits for a frequency in
   MHz; Pager and T-Deck also accept `Space`+`Q`–`P` as `1`–`0`. Space alone or
@@ -140,7 +141,7 @@ PagerとT-Embedは、ダイヤルを回して周波数や選択中の設定値�
 ダイヤルの短押しで設定項目を送り、長押しで周波数操作へ戻ります。T-Pagerはダイヤルの方向を反転しています。
 PagerとT-Deckのキーボードでは、`D`/`L`で値を上げ、`H`でも値を下げられます。
 `T`/`P`/`F`/`A`でSTEP/SPAN/FFT/AVEを切り替え、数字4桁でMHz単位の周波数を入力します。
-PagerとT-Deckでは`Space`+`Q`〜`P`でも`1`〜`0`を入力できます。Space単独またはEnterでメニュー項目を進め、`Q`で閉じます。
+PagerとT-Deckでは`Space`+`Q`〜`P`でも`1`〜`0`を入力できます。Space単独またはEnterでメニュー項目を進め、`B`・`Q`・Escapeで閉じます。
 T-Deckはトラックボールの左右で値を変更し、中央の短押しで項目を進め、長押しでメニューを閉じます。
 タッチ対応T-Deckは、画面下端の左・中央・右ゾーンを値を下げる・メニューを進める・値を上げる操作に使います。
 T-DeckとProではBOOTボタンもメニュー操作に使えます。
