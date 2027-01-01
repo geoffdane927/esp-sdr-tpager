@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Export one ESP-IDF build as a versioned artifact for esp-web-sdr (stdlib only)."""
 import argparse
+import csv
 from datetime import datetime
 import hashlib
 import json
@@ -44,7 +45,70 @@ def firmware_version(data):
         raise ValueError('Invalid embedded firmware version') from exc
 
 
-def export(build, output, board, label, version, allow_larger_flash=False):
+def export_launcher_app(build, output, board, args):
+    """Export only the app image for installation from M5Launcher.
+
+    Deliberately excludes the bootloader and partition table: flashing either
+    of those would replace the installed Launcher and its partition layout.
+    """
+    table = build / 'partition_table' / 'partition-table.csv'
+    if not table.is_file():
+        raise ValueError(f'Generated partition table CSV not found: {table}')
+
+    app_partitions = []
+    with table.open(newline='') as stream:
+        for row in csv.reader(stream):
+            if len(row) < 5 or row[0].strip().startswith('#'):
+                continue
+            name, kind, subtype, offset_text, size_text = (cell.strip() for cell in row[:5])
+            if kind == 'app' and subtype == 'factory':
+                offset = int(offset_text, 0)
+                size_match = re.fullmatch(r'(0x[0-9a-fA-F]+|[0-9]+)([KkMm]?)', size_text)
+                if not size_match:
+                    raise ValueError(f'Invalid factory app partition size: {size_text}')
+                size = int(size_match.group(1), 0)
+                suffix = size_match.group(2).upper()
+                size *= 1024 if suffix == 'K' else 1024 * 1024 if suffix == 'M' else 1
+                app_partitions.append((name, offset, size))
+
+    if len(app_partitions) != 1:
+        raise ValueError(f'Expected exactly one factory app partition, found {len(app_partitions)}')
+    _, app_offset, app_limit = app_partitions[0]
+    matches = [(address, filename) for address, filename in args['flash_files'].items()
+               if int(address, 0) == app_offset]
+    if len(matches) != 1:
+        raise ValueError(f'Expected exactly one app image at {app_offset:#x}, found {len(matches)}')
+
+    source = (build / matches[0][1]).resolve()
+    if not source.is_relative_to(build.resolve()):
+        raise ValueError('App image escapes build directory')
+    data = source.read_bytes()
+    if not data or data[0] != 0xE9 or len(data) > app_limit:
+        raise ValueError('Factory app image is invalid or larger than its build partition')
+
+    launcher_dir = output / 'launcher'
+    launcher_dir.mkdir()
+    filename = f'esp-sdr-{board}.bin'
+    (launcher_dir / filename).write_bytes(data)
+    (launcher_dir / 'INSTALL.txt').write_text(
+        'M5Launcher app-only firmware\n'
+        '==============================\n\n'
+        'Install this .bin from inside M5Launcher using its OTA/WebUI or SD-card app installer.\n'
+        'M5Launcher will place it in an available application slot. This file contains only\n'
+        'the ESP application image; it does not contain a bootloader or partition table.\n\n'
+        'Do NOT use esptool write-flash, idf.py flash, or the full flash_args file for this\n'
+        'installation. Those full-flash methods write the bootloader and partition table\n'
+        'and would replace M5Launcher. Keep the original Launcher partition layout.\n'
+    )
+    (launcher_dir / 'app-info.json').write_text(json.dumps({
+        'profile': board, 'chip': 'ESP32-S3', 'image': filename,
+        'image_size': len(data), 'required_partition_size': len(data),
+        'install_method': 'M5Launcher app installer only',
+        'contains_bootloader': False, 'contains_partition_table': False
+    }, indent=2) + '\\n')
+
+
+def export(build, output, board, label, version, allow_larger_flash=False, launcher_app=False):
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', board):
         raise ValueError('Board ID must contain only letters, numbers, dots, underscores or hyphens')
     cache = (build / 'CMakeCache.txt').read_text()
