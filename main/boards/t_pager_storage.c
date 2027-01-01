@@ -101,9 +101,13 @@ static esp_err_t mount_card_locked(void) {
                esp_err_to_name(err));
         return err;
     }
-    if (mkdir(STORAGE_MOUNT "/Radio", 0775) != 0 && errno != EEXIST) return ESP_FAIL;
-    if (mkdir(WEATHER_DIR, 0775) != 0 && errno != EEXIST) return ESP_FAIL;
-    if (mkdir(CAPTURE_DIR, 0775) != 0 && errno != EEXIST) return ESP_FAIL;
+    if ((mkdir(STORAGE_MOUNT "/Radio", 0775) != 0 && errno != EEXIST) ||
+        (mkdir(WEATHER_DIR, 0775) != 0 && errno != EEXIST) ||
+        (mkdir(CAPTURE_DIR, 0775) != 0 && errno != EEXIST)) {
+        (void)esp_vfs_fat_sdcard_unmount(STORAGE_MOUNT, s_card);
+        s_card = NULL;
+        return ESP_FAIL;
+    }
     s_ready = true;
     sdmmc_card_print_info(stdout, s_card);
     printf("[storage] capture library ready at %s\n", CAPTURE_DIR);
@@ -164,6 +168,11 @@ int t_pager_storage_save_packet(uint32_t frequency_hz, int8_t rssi_dbm, int8_t s
         (payload_length && !payload)) return ESP_ERR_INVALID_STATE;
     if (!t_pager_storage_card_present()) return ESP_ERR_NOT_FOUND;
     if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(1000)) != pdTRUE) return ESP_ERR_TIMEOUT;
+    if (!read_card_detect()) { xSemaphoreGive(s_lock); return ESP_ERR_NOT_FOUND; }
+    if (saved_name && name_size < TPAGER_CAPTURE_NAME_MAX) {
+        xSemaphoreGive(s_lock);
+        return ESP_ERR_INVALID_SIZE;
+    }
 
     capture_header_t header = {
         .magic = {'T','P','R','C'}, .version = CAPTURE_VERSION,
@@ -180,8 +189,13 @@ int t_pager_storage_save_packet(uint32_t frequency_hz, int8_t rssi_dbm, int8_t s
         snprintf(final, sizeof(final), "%s/%s", CAPTURE_DIR, basename);
         snprintf(temporary, sizeof(temporary), "%s/.%s.tmp", CAPTURE_DIR, basename);
         struct stat st;
-        if (stat(final, &st) != 0 && stat(temporary, &st) != 0) { result = ESP_OK; break; }
-        result = ESP_ERR_INVALID_STATE;
+        if (stat(final, &st) == 0 || stat(temporary, &st) == 0) {
+            result = ESP_ERR_INVALID_STATE;
+            continue;
+        }
+        if (errno != ENOENT) { result = ESP_FAIL; break; }
+        result = ESP_OK;
+        break;
     }
     if (result == ESP_OK) {
         FILE *file = fopen(temporary, "wb");
@@ -206,6 +220,7 @@ int t_pager_storage_save_packet(uint32_t frequency_hz, int8_t rssi_dbm, int8_t s
 int t_pager_storage_record_meteor_probe(int8_t rssi_dbm, bool valid) {
     if (!s_ready || !t_pager_storage_card_present()) return ESP_ERR_NOT_FOUND;
     if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(1000)) != pdTRUE) return ESP_ERR_TIMEOUT;
+    if (!read_card_detect()) { xSemaphoreGive(s_lock); return ESP_ERR_NOT_FOUND; }
     char path[96];
     snprintf(path, sizeof(path), "%s/meteor_probe.csv", WEATHER_DIR);
     FILE *file = fopen(path, "a+");
@@ -238,6 +253,7 @@ int t_pager_storage_list_capture(unsigned index, char *name, size_t name_size) {
     while ((entry = readdir(dir)) != NULL) {
         if (!valid_name(entry->d_name)) continue;
         if (found++ == index) {
+            if (strlen(entry->d_name) + 1 > name_size) { result = ESP_ERR_INVALID_SIZE; break; }
             snprintf(name, name_size, "%s", entry->d_name);
             result = ESP_OK;
             break;

@@ -712,7 +712,7 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
                 s->rf_preset==TPAGER_RF_PRESET_FRS_ACTIVITY?462562500UL:
                 s->rf_preset==TPAGER_RF_PRESET_433_ACTIVITY?433920000UL:
                 s->rf_preset==TPAGER_RF_PRESET_24G_ACTIVITY?2412000000UL:915000000UL;
-            t_pager_lr1121_scan_result_t sample;
+            t_pager_lr1121_scan_result_t sample = {0};
             esp_err_t sample_err=t_pager_lr1121_scan_sample(hz,&sample);
             if(sample_err==ESP_OK && sample.valid)
                 printf("[LR1121] %.3f MHz RSSI %d dBm%s\n",hz/1000000.0,sample.rssi_dbm,
