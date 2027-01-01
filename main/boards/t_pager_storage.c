@@ -3,6 +3,9 @@
  * after the complete header and payload have reached the filesystem.
  */
 #include "t_pager_storage.h"
+#include "driver/spi_master.h"
+#include "driver/i2c_master.h"
+#include "esp_err.h"
 #include "driver/sdspi_host.h"
 #include "esp_vfs_fat.h"
 #include "sdmmc_cmd.h"
@@ -75,10 +78,10 @@ static bool read_card_detect(void) {
     return (value & XL9555_SD_DETECT_BIT) == 0; /* P12 is active-low. */
 }
 
-esp_err_t t_pager_storage_init(spi_host_device_t host, i2c_master_dev_handle_t expander) {
+int t_pager_storage_init(int host, void *expander) {
     if (s_ready) return ESP_OK;
     if (!expander) return ESP_ERR_INVALID_ARG;
-    s_expander = expander;
+    s_expander = (i2c_master_dev_handle_t)expander;
     s_card_present = read_card_detect();
     /* P14 powers the card. Preserve every other expander output. */
     uint8_t reg = XL9555_OUTPUT_PORT1, value = 0;
@@ -96,9 +99,9 @@ esp_err_t t_pager_storage_init(spi_host_device_t host, i2c_master_dev_handle_t e
         .allocation_unit_size = 16 * 1024,
     };
     sdmmc_host_t sd_host = SDSPI_HOST_DEFAULT();
-    sd_host.slot = host;
+    sd_host.slot = (spi_host_device_t)host;
     sdspi_device_config_t slot_config = SDSPI_DEVICE_CONFIG_DEFAULT();
-    slot_config.host_id = host;
+    slot_config.host_id = (spi_host_device_t)host;
     slot_config.gpio_cs = SD_CS_GPIO;
     slot_config.gpio_cd = GPIO_NUM_NC;
     slot_config.gpio_wp = GPIO_NUM_NC;
@@ -129,19 +132,20 @@ esp_err_t t_pager_storage_init(spi_host_device_t host, i2c_master_dev_handle_t e
 bool t_pager_storage_ready(void) { return s_ready; }
 bool t_pager_storage_card_present(void) { return s_ready && read_card_detect(); }
 
-esp_err_t t_pager_storage_save_packet(const t_pager_lr1121_packet_t *packet,
-                                      char *saved_name, size_t name_size) {
-    if (!s_ready || !packet || packet->length > TPAGER_CAPTURE_MAX_PAYLOAD)
-        return ESP_ERR_INVALID_STATE;
+int t_pager_storage_save_packet(uint32_t frequency_hz, int8_t rssi_dbm, int8_t snr_db,
+                                const uint8_t *payload, uint16_t payload_length,
+                                char *saved_name, size_t name_size) {
+    if (!s_ready || payload_length > TPAGER_CAPTURE_MAX_PAYLOAD ||
+        (payload_length && !payload)) return ESP_ERR_INVALID_STATE;
     if (!t_pager_storage_card_present()) return ESP_ERR_NOT_FOUND;
     if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(1000)) != pdTRUE) return ESP_ERR_TIMEOUT;
 
     capture_header_t header = {
         .magic = {'T','P','R','C'}, .version = CAPTURE_VERSION,
-        .kind = CAPTURE_KIND_PACKET, .frequency_hz = packet->frequency_hz,
-        .monotonic_us = (uint64_t)esp_timer_get_time(), .rssi_dbm = packet->rssi_dbm,
-        .snr_db = packet->snr_db, .payload_length = packet->length,
-        .payload_crc32 = crc32_bytes(packet->data, packet->length),
+        .kind = CAPTURE_KIND_PACKET, .frequency_hz = frequency_hz,
+        .monotonic_us = (uint64_t)esp_timer_get_time(), .rssi_dbm = rssi_dbm,
+        .snr_db = snr_db, .payload_length = payload_length,
+        .payload_crc32 = crc32_bytes(payload, payload_length),
     };
     char temporary[96], final[96], basename[TPAGER_CAPTURE_NAME_MAX];
     esp_err_t result = ESP_ERR_NO_MEM;
@@ -159,7 +163,7 @@ esp_err_t t_pager_storage_save_packet(const t_pager_lr1121_packet_t *packet,
         if (!file) result = ESP_FAIL;
         else {
             bool ok = fwrite(&header, sizeof(header), 1, file) == 1 &&
-                      (packet->length == 0 || fwrite(packet->data, packet->length, 1, file) == 1) &&
+                      (payload_length == 0 || fwrite(payload, payload_length, 1, file) == 1) &&
                       fflush(file) == 0 && fsync(fileno(file)) == 0;
             if (fclose(file) != 0) ok = false;
             if (!ok || rename(temporary, final) != 0) {
@@ -174,7 +178,7 @@ esp_err_t t_pager_storage_save_packet(const t_pager_lr1121_packet_t *packet,
     return result;
 }
 
-esp_err_t t_pager_storage_list_capture(unsigned index, char *name, size_t name_size) {
+int t_pager_storage_list_capture(unsigned index, char *name, size_t name_size) {
     if (!s_ready || !name || !name_size) return ESP_ERR_INVALID_STATE;
     DIR *dir = opendir(CAPTURE_DIR);
     if (!dir) return ESP_FAIL;
@@ -193,7 +197,7 @@ esp_err_t t_pager_storage_list_capture(unsigned index, char *name, size_t name_s
     return result;
 }
 
-esp_err_t t_pager_storage_load_capture(const char *name, t_pager_capture_info_t *info,
+int t_pager_storage_load_capture(const char *name, t_pager_capture_info_t *info,
                                        uint8_t *payload, size_t capacity) {
     if (!s_ready || !valid_name(name) || !info || (!payload && capacity))
         return ESP_ERR_INVALID_ARG;
