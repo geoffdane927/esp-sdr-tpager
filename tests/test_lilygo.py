@@ -48,6 +48,10 @@ static int nvs_close(nvs_handle_t handle){assert(handle==1);return ESP_OK;}
 #define GPIO_INTR_ANYEDGE 3
 #define SPI2_HOST 2
 #define SPI_DMA_CH_AUTO 1
+#define SPI_DEVICE_NO_DUMMY 1
+#define GPIO_NUM_38 38
+#define RTC_GPIO_MODE_INPUT_ONLY 1
+#define ESP_SLEEP_WAKEUP_EXT0 2
 #define I2C_NUM_0 0
 #define I2C_NUM_1 1
 #define I2C_CLK_SRC_DEFAULT 0
@@ -75,7 +79,7 @@ typedef void *TaskHandle_t;
 typedef struct {uint64_t pin_bit_mask; int mode,pull_up_en,intr_type;} gpio_config_t;
 typedef struct {int mosi_io_num,miso_io_num,sclk_io_num,quadwp_io_num,quadhd_io_num;
                size_t max_transfer_sz;} spi_bus_config_t;
-typedef struct {int clock_speed_hz,mode,spics_io_num,queue_size;} spi_device_interface_config_t;
+typedef struct {int clock_speed_hz,mode,spics_io_num,queue_size; unsigned flags;} spi_device_interface_config_t;
 typedef struct {size_t length; const void *tx_buffer;} spi_transaction_t;
 typedef struct {int i2c_port,sda_io_num,scl_io_num,clk_source,glitch_ignore_cnt;
                struct {bool enable_internal_pullup;} flags;} i2c_master_bus_config_t;
