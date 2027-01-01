@@ -665,6 +665,10 @@ unsigned standalone_device_lilygo_ats_mini_poll(m5stack_controls_t *s, unsigned 
     /* The S3 analog filter has six programmable bits. */
     if (s->filter > 63) s->filter = 63;
 #endif
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+    t_pager_audio_set_rf_sonification(s->rf_audio,
+        s->rf_frequency_index ? 915000000UL : 433920000UL);
+#endif
     return mhz;
 }
 

@@ -6,6 +6,9 @@
 static const char *const m5stack_menu_names[] = {
     "", "FREQ STEP", "FREQ SPAN", "Y POS", "WF BRIGHT", "WF CONTRAST", "WF SPEED",
     "FFT NUM", "FFT AVERAGE", "SPEC MODE", "AGC TYPE", "RF GAIN", "FILTER", "ABOUT", "RESET", "POWER OFF",
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+    "RF FREQ", "RF AUDIO",
+#endif
 };
 
 static void m5stack_menu_value(char *value, size_t size) {
@@ -45,6 +48,11 @@ static void m5stack_menu_value(char *value, size_t size) {
         break;
     case M5_MENU_RESET: snprintf(value, size, "%s", controls.reset_done ? "DONE" : "RIGHT RESET"); break;
     case M5_MENU_POWER_OFF: snprintf(value, size, "RIGHT OFF"); break;
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+    case M5_MENU_RF_FREQ:
+        snprintf(value, size, "%s", controls.rf_frequency_index ? "915 MHZ" : "433.92 MHZ"); break;
+    case M5_MENU_RF_AUDIO: snprintf(value, size, "%s", controls.rf_audio ? "ON" : "OFF"); break;
+#endif
     default: value[0] = '\0'; break;
     }
 }

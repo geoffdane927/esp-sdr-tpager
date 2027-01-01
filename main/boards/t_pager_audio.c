@@ -3,6 +3,9 @@
  * module deliberately does not touch the SDR capture/USB transport.
  */
 #include "t_pager_audio.h"
+#include "t_pager_lr1121.h"
+#include <math.h>
+#include <string.h>
 
 #include <stddef.h>
 #include "driver/i2s_std.h"
@@ -17,6 +20,9 @@
 static i2s_chan_handle_t audio_tx;
 static i2c_master_dev_handle_t codec;
 static bool ready;
+static volatile bool rf_sonification_enabled;
+static volatile uint32_t rf_sonification_frequency_hz = 915000000UL;
+static TaskHandle_t rf_sonification_worker;
 
 static esp_err_t codec_write(uint8_t reg, uint8_t value)
 {
@@ -139,4 +145,59 @@ bool t_pager_audio_write(const int16_t *stereo, size_t frames,
 bool t_pager_audio_ready(void)
 {
     return ready;
+}
+
+
+/* LR1121 provides instantaneous RSSI, not audio-rate IQ. Convert measured
+   channel energy into a continuous tone whose pitch and volume follow RSSI. */
+static void rf_sonification_task(void *unused)
+{
+    int16_t stereo[256 * 2];
+    float phase = 0.0f;
+    int8_t held_rssi = -120;
+
+    for (;;) {
+        if (!rf_sonification_enabled || !ready || !t_pager_lr1121_ready()) {
+            memset(stereo, 0, sizeof(stereo));
+            size_t written = 0;
+            (void)t_pager_audio_write(stereo, 256, &written, pdMS_TO_TICKS(20));
+            vTaskDelay(pdMS_TO_TICKS(10));
+            continue;
+        }
+
+        t_pager_lr1121_scan_result_t sample;
+        uint32_t frequency = rf_sonification_frequency_hz;
+        if (t_pager_lr1121_scan_sample(frequency, &sample) == ESP_OK && sample.valid)
+            held_rssi = sample.rssi_dbm;
+
+        float strength = ((float)held_rssi + 112.0f) / 48.0f;
+        if (strength < 0.0f) strength = 0.0f;
+        if (strength > 1.0f) strength = 1.0f;
+        float amplitude = strength * 7000.0f;
+        float tone_hz = 180.0f + strength * 1500.0f;
+        const float phase_step = 6.28318530718f * tone_hz / (float)AUDIO_RATE;
+
+        for (size_t frame = 0; frame < 256; ++frame) {
+            int16_t value = (int16_t)(sinf(phase) * amplitude);
+            stereo[frame * 2] = value;
+            stereo[frame * 2 + 1] = value;
+            phase += phase_step;
+            if (phase >= 6.28318530718f) phase -= 6.28318530718f;
+        }
+        size_t written = 0;
+        (void)t_pager_audio_write(stereo, 256, &written, pdMS_TO_TICKS(20));
+    }
+}
+
+void t_pager_audio_set_rf_sonification(bool enabled, uint32_t frequency_hz)
+{
+    if (frequency_hz >= TPAGER_LR1121_FREQ_MIN_SUBGHZ_HZ &&
+        frequency_hz <= TPAGER_LR1121_FREQ_MAX_SUBGHZ_HZ)
+        rf_sonification_frequency_hz = frequency_hz;
+    rf_sonification_enabled = enabled;
+    if (enabled && ready && !rf_sonification_worker) {
+        if (xTaskCreate(rf_sonification_task, "rf_sonify", 4096, NULL, 4,
+                        &rf_sonification_worker) != pdPASS)
+            rf_sonification_worker = NULL;
+    }
 }

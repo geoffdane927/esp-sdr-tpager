@@ -9,6 +9,12 @@ typedef enum {
     M5_MENU_WF_CONTRAST, M5_MENU_WF_SPEED, M5_MENU_FFT, M5_MENU_AVERAGE,
     M5_MENU_SPECTRUM, M5_MENU_AGC, M5_MENU_GAIN, M5_MENU_FILTER, M5_MENU_ABOUT, M5_MENU_RESET,
     M5_MENU_POWER_OFF,
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+    M5_MENU_RF_FREQ, M5_MENU_RF_AUDIO,
+    M5_MENU_LAST = M5_MENU_RF_AUDIO,
+#else
+    M5_MENU_LAST = M5_MENU_POWER_OFF,
+#endif
 } m5stack_menu_t;
 enum { M5_RX_AGC = 1, M5_RX_GAIN = 2, M5_RX_FILTER = 4 };
 
@@ -16,13 +22,13 @@ typedef struct {
     unsigned raw, stable, step, rate, fft, average;
     m5stack_menu_t menu;
     int y_pos, wf_bright, wf_contrast, filter;
-    unsigned wf_speed, agc, gain, gain_max, rx_dirty, about;
+    unsigned wf_speed, agc, gain, gain_max, rx_dirty, about, rf_frequency_index;
     unsigned keyboard_frequency_value, keyboard_frequency_length;
     uint32_t changed[3], b_pressed, last_input;
     uint32_t keyboard_space_deadline;
     bool suppress_release[3];
     bool b_long, reset_done, density_mode, density_failed;
-    bool keyboard_space_pending, keyboard_space_down, keyboard_space_used;
+    bool keyboard_space_pending, keyboard_space_down, keyboard_space_used, rf_audio;
 } m5stack_controls_t;
 
 static const unsigned m5stack_steps[] = {1, 5, 10, 20, 100};
@@ -44,6 +50,8 @@ static inline void m5stack_controls_defaults(m5stack_controls_t *s) {
     s->gain = 30;
     s->filter = -1; /* Follow the selected span. */
     s->about = 0;
+    s->rf_audio = false;
+    s->rf_frequency_index = 1;
     s->density_mode = s->density_failed = false;
     s->keyboard_frequency_value = s->keyboard_frequency_length = 0;
     s->keyboard_space_pending = s->keyboard_space_down = s->keyboard_space_used = false;
@@ -60,7 +68,7 @@ static inline int m5stack_adjust(int value, int direction, int step, int minimum
 
 static inline void m5stack_menu_move(m5stack_controls_t *s, bool reverse) {
     s->menu = reverse ? (s->menu <= M5_MENU_STEP ? M5_MENU_POWER_OFF : s->menu - 1) :
-                       (s->menu == M5_MENU_POWER_OFF ? M5_MENU_STEP : s->menu + 1);
+                       (s->menu == M5_MENU_LAST ? M5_MENU_STEP : s->menu + 1);
     s->reset_done = false;
 }
 
@@ -110,6 +118,10 @@ static inline unsigned m5stack_menu_adjust(m5stack_controls_t *s, unsigned mhz, 
         if (direction < 0) s->menu = M5_MENU_NONE;
         else standalone_display_power_off();
         break;
+#if CONFIG_ESP_SDR_LILYGO_T_PAGER
+    case M5_MENU_RF_FREQ: s->rf_frequency_index ^= 1u; break;
+    case M5_MENU_RF_AUDIO: s->rf_audio = !s->rf_audio; break;
+#endif
     }
     return mhz;
 }
@@ -167,13 +179,8 @@ static inline unsigned m5stack_controls_update(m5stack_controls_t *s, unsigned m
                 s->b_pressed = now;
                 s->b_long = false;
             } else if (!s->b_long) {
-#if CONFIG_ESP_SDR_LILYGO_T_PAGER
-                /* The T-Pager's side/back button must always dismiss an open menu. */
-                if (s->menu != M5_MENU_NONE) s->menu = M5_MENU_NONE;
-                else m5stack_menu_move(s, false);
-#else
+                /* Short click advances through menu entries; long click dismisses. */
                 m5stack_menu_move(s, false);
-#endif
             }
         } else if (s->stable & bit) {
             s->suppress_release[j] = false;
