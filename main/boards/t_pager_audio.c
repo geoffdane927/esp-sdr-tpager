@@ -5,7 +5,7 @@
 #include "t_pager_audio.h"
 
 #include <stddef.h>
-#include "driver/i2s.h"
+#include "driver/i2s_std.h"
 #include "driver/i2c_master.h"
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
@@ -14,7 +14,7 @@
 #define ES8311_ADDR 0x18
 #define AUDIO_RATE 48000
 
-static i2s_port_t audio_port = I2S_NUM_0;
+static i2s_chan_handle_t audio_tx;
 static i2c_master_dev_handle_t codec;
 static bool ready;
 
@@ -44,6 +44,15 @@ static bool codec_configure(void)
     return true;
 }
 
+static void audio_channel_cleanup(void)
+{
+    if (audio_tx) {
+        (void)i2s_channel_disable(audio_tx);
+        (void)i2s_del_channel(audio_tx);
+        audio_tx = NULL;
+    }
+}
+
 bool t_pager_audio_init(i2c_master_bus_handle_t bus,
                         i2c_master_dev_handle_t expander)
 {
@@ -60,30 +69,41 @@ bool t_pager_audio_init(i2c_master_bus_handle_t bus,
         return false;
     }
 
-    const i2s_config_t i2s_cfg = {
-        .mode = I2S_MODE_MASTER | I2S_MODE_TX,
-        .sample_rate = AUDIO_RATE,
-        .bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT,
-        .channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT,
-        .communication_format = I2S_COMM_FORMAT_STAND_I2S,
-        .intr_alloc_flags = ESP_INTR_FLAG_LEVEL1,
-        .dma_buf_count = 8,
-        .dma_buf_len = 256,
-        .use_apll = true,
-        .tx_desc_auto_clear = true,
+    i2s_chan_config_t channel_cfg =
+        I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
+    channel_cfg.dma_desc_num = 8;
+    channel_cfg.dma_frame_num = 256;
+    channel_cfg.auto_clear_after_cb = true;
+
+    if (i2s_new_channel(&channel_cfg, &audio_tx, NULL) != ESP_OK) {
+        audio_tx = NULL;
+        (void)i2c_master_bus_rm_device(codec);
+        codec = NULL;
+        return false;
+    }
+
+    const i2s_std_config_t std_cfg = {
+        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(AUDIO_RATE),
+        .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(
+            I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO),
+        .gpio_cfg = {
+            .mclk = 10,
+            .bclk = 11,
+            .ws = 18,
+            .dout = 45,
+            .din = 17,
+            .invert_flags = {
+                .mclk_inv = false,
+                .bclk_inv = false,
+                .ws_inv = false,
+            },
+        },
     };
-    const i2s_pin_config_t pins = {
-        .mck_io_num = 10,
-        .bck_io_num = 11,
-        .ws_io_num = 18,
-        .data_out_num = 45,
-        .data_in_num = 17,
-    };
-    if (i2s_driver_install(audio_port, &i2s_cfg, 0, NULL) != ESP_OK) return false;
-    if (i2s_set_pin(audio_port, &pins) != ESP_OK ||
-        i2s_set_clk(audio_port, AUDIO_RATE, I2S_BITS_PER_SAMPLE_16BIT,
-                    I2S_CHANNEL_STEREO) != ESP_OK) {
-        (void)i2s_driver_uninstall(audio_port);
+    if (i2s_channel_init_std_mode(audio_tx, &std_cfg) != ESP_OK ||
+        i2s_channel_enable(audio_tx) != ESP_OK) {
+        audio_channel_cleanup();
+        (void)i2c_master_bus_rm_device(codec);
+        codec = NULL;
         return false;
     }
 
@@ -91,7 +111,9 @@ bool t_pager_audio_init(i2c_master_bus_handle_t bus,
        Existing board init leaves this bit low; preserve all other outputs. */
     const uint8_t amp_on[] = {2, 0x86};
     if (i2c_master_transmit(expander, amp_on, sizeof(amp_on), 100) != ESP_OK) {
-        (void)i2s_driver_uninstall(audio_port);
+        audio_channel_cleanup();
+        (void)i2c_master_bus_rm_device(codec);
+        codec = NULL;
         return false;
     }
     ready = true;
@@ -104,9 +126,12 @@ bool t_pager_audio_write(const int16_t *stereo, size_t frames,
     if (frames_written) *frames_written = 0;
     if (!ready || (!stereo && frames)) return false;
     size_t bytes_written = 0;
-    esp_err_t err = i2s_write(audio_port, stereo,
-                              frames * 2u * sizeof(int16_t),
-                              &bytes_written, timeout);
+    uint32_t timeout_ms = timeout == portMAX_DELAY
+        ? UINT32_MAX
+        : (uint32_t)(((uint64_t)timeout * portTICK_PERIOD_MS));
+    esp_err_t err = i2s_channel_write(audio_tx, stereo,
+                                      frames * 2u * sizeof(int16_t),
+                                      &bytes_written, timeout_ms);
     if (frames_written) *frames_written = bytes_written / (2u * sizeof(int16_t));
     return err == ESP_OK;
 }
