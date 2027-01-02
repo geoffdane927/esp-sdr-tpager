@@ -55,7 +55,7 @@ static void m5stack_menu_value(char *value, size_t size) {
     case M5_MENU_WIFI_PRESET: { static const char *const p[]={"2.4 GHz Wide FM","2.4 GHz Narrow FM","2.4 GHz AM","Wi-Fi Band Wide FM","Wi-Fi Band Narrow FM","Wi-Fi Band AM"}; snprintf(value,size,"%s",p[controls.wifi_preset<6?controls.wifi_preset:0]); break; }
     case M5_MENU_RF_PRESET: {
         static const char *const presets[]={"Radio Off","433 MHz Activity","162 MHz Weather Signal","462 MHz FRS Activity","915 MHz Activity","LoRaWAN Packet Receive","Private LoRa Packet Receive","2.4 GHz Activity","Bluetooth Advertising"};
-        snprintf(value,size,"%s",presets[controls.rf_preset<10?controls.rf_preset:0]); break;
+        snprintf(value,size,"%s",presets[controls.rf_preset<9?controls.rf_preset:0]); break;
     }
 #endif
     default: value[0] = '\0'; break;
