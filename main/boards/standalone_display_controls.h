@@ -134,7 +134,7 @@ static inline unsigned m5stack_menu_adjust(m5stack_controls_t *s, unsigned mhz, 
     case M5_MENU_WIFI_PRESET: {
         static const unsigned modes[] = {0,1,2,0,1,2};
         s->wifi_preset = (s->wifi_preset + 6 + direction) % 6;
-        s->wifi_mode = modes[s->wifi_preset]; s->wifi_rx = s->wifi_preset != 0 && s->wifi_preset != 4; break;
+        s->wifi_mode = modes[s->wifi_preset]; s->wifi_rx = true; break;
     }
 #endif
     }
