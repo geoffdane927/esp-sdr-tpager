@@ -407,6 +407,11 @@ int main(void){
  assert(s.menu==M5_MENU_SPAN);
  s.menu=M5_MENU_RF_PRESET; s.rf_preset=0; m5stack_menu_adjust(&s,2412,1); assert(s.rf_preset==1);
  m5stack_menu_adjust(&s,2412,-1); assert(s.rf_preset==0);
+ /* Every selectable built-in Wi-Fi demod preset must actually enable capture. */
+ s.menu=M5_MENU_WIFI_PRESET; s.wifi_preset=0; s.wifi_rx=false;
+ const unsigned expected_modes[]={0,1,2,0,1,2};
+ for(unsigned i=0;i<6;i++){m5stack_menu_adjust(&s,2412,1);assert(s.wifi_preset==(i+1)%6);assert(s.wifi_mode==expected_modes[(i+1)%6]);assert(s.wifi_rx);}
+ m5stack_menu_adjust(&s,2412,-1);assert(s.wifi_preset==5 && s.wifi_rx);
  assert(lilygo_tca_key(0x80|20)=='a' && lilygo_tca_key(0x80|18)=='d');
  assert(lilygo_tca_key(0x80|40)==' ' && !lilygo_tca_key(20));
  assert(!lilygo_tca_key(0x80) && !lilygo_tca_key(0xff));
